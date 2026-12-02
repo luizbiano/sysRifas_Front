@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowDownToLine, ArrowRight, Boxes, Check, ChevronDown, ChevronLeft,
+  ArrowDownToLine, ArrowRight, Boxes, Check, ChevronDown, ChevronLeft, FileSpreadsheet, Upload,
   ChevronRight, CircleAlert, CircleCheck, Database, Gift, Home, Layers3, LockKeyhole,
   LogOut, Menu, Package, Pencil, Plus, RefreshCcw, Search, ShieldCheck, Ticket,
   Trash2, UserRound, Users, WalletCards, X, Sun, Moon
 } from 'lucide-react'
-import { api, catalogApi, type Page, type RecordRow, type Session } from './api/client'
+import { api, bulkApi, catalogApi, type Page, type RecordRow, type Session } from './api/client'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
 
 const PAGE_SIZE = 50
@@ -252,6 +252,37 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
   const [editor, setEditor] = useState<Editor | null>(null)
   const [stock, setStock] = useState<RecordRow | null>(null)
   const [busy, setBusy] = useState(false)
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const bulkFileRef = useRef<HTMLInputElement>(null)
+
+  async function downloadTemplate() {
+    setBulkBusy(true)
+    setNotice(null)
+    try {
+      await bulkApi.downloadTemplate(entity.key, token)
+    } catch (e) {
+      setNotice({ type: 'error', text: detailMessage(e) })
+    } finally { setBulkBusy(false) }
+  }
+
+  async function importFile(file: File | undefined) {
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      setNotice({ type: 'error', text: 'Selecione um arquivo Excel .xlsx conforme o template oficial.' })
+      return
+    }
+    if (!window.confirm(`Confirma a inclusão dos registros do arquivo "${file.name}" em ${entity.title}? A carga será cancelada por completo caso exista uma linha inválida.`)) return
+    setBulkBusy(true)
+    setNotice(null)
+    try {
+      const result = await bulkApi.upload(entity.key, token, file)
+      setPageOffset(0)
+      setReload(v => v + 1)
+      setNotice({ type: 'success', text: `Carga massiva concluída: ${result.inseridos} registros incluídos em ${entity.title}.` })
+    } catch (e) {
+      setNotice({ type: 'error', text: detailMessage(e) })
+    } finally { setBulkBusy(false) }
+  }
 
   useEffect(() => { setPageOffset(0); setSearch(''); setResult(null); setNotice(null); setEditor(null) }, [entity.key])
   useEffect(() => {
@@ -312,7 +343,15 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
   return <>
     <div className="page-hero compact"><div><span className="eyebrow light">MODELO DE DADOS / {entity.key.toUpperCase()}</span><h1>{entity.title}</h1><p>{entity.description}</p></div><span className="hero-outline-icon">{entity.key === 'produto' ? <Package size={30} /> : entity.key === 'premio' ? <Gift size={30} /> : entity.key === 'usuario' ? <Users size={30} /> : <ShieldCheck size={30} />}</span></div>
     <div className="work-content">
-      <div className="content-bar"><div><span className="eyebrow">PERSISTÊNCIA E CADASTRO</span><h2>Registros cadastrados <span className="counter">{total}</span></h2></div><div className="content-actions"><button className="btn secondary" onClick={() => setReload(v => v + 1)} disabled={loading}><RefreshCcw size={16} /> Atualizar</button><button className="btn primary" onClick={() => { setNotice(null); setEditor({ mode: 'new' }) }}><Plus size={17} /> Novo {entity.singular.toLowerCase()}</button></div></div>
+      <div className="content-bar"><div><span className="eyebrow">PERSISTÊNCIA E CADASTRO</span><h2>Registros cadastrados <span className="counter">{total}</span></h2></div><div className="content-actions">
+        {isAdmin && <>
+          <button className="btn secondary" onClick={downloadTemplate} disabled={bulkBusy} title="Baixar planilha Excel de modelo para esta tabela"><FileSpreadsheet size={16} /> Baixar template</button>
+          <input ref={bulkFileRef} className="hidden-upload" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label={`Selecionar Excel para carga de ${entity.title}`} onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void importFile(file) }} />
+          <button className="btn secondary upload-action" onClick={() => bulkFileRef.current?.click()} disabled={bulkBusy} title="Selecionar Excel para carga massiva"><Upload size={16} /> {bulkBusy ? 'Processando…' : 'Carga massiva'}</button>
+        </>}
+        <button className="btn secondary" onClick={() => setReload(v => v + 1)} disabled={loading}><RefreshCcw size={16} /> Atualizar</button>
+        <button className="btn primary" onClick={() => { setNotice(null); setEditor({ mode: 'new' }) }}><Plus size={17} /> Novo {entity.singular.toLowerCase()}</button>
+      </div></div>
       {notice && <div role="alert" className={`alert ${notice.type}`}><span>{notice.type === 'success' ? <CircleCheck size={18} /> : <CircleAlert size={18} />}</span><span>{notice.text}</span><button onClick={() => setNotice(null)} aria-label="Fechar aviso"><X size={16} /></button></div>}
       <section className="data-card">
         <div className="card-tricolor" />
