@@ -29,9 +29,9 @@ Atualizado: 02/12/2026.
 - [x] 05.2 — Editar Produto: alterado para ProdTesteInterfaceMod, salvo e exibido na listagem
 - [x] 05.3 — Entrada de estoque via interface: +2 unidades em ProdTesteInterfaceMod; estoque total e disponível passaram de 5 para 7, sucesso confirmado em tela
 - [x] 05.4 — Entrada inválida: zero, -1 e 1,5 rejeitados pela validação do formulário HTML; nenhuma requisição de gravação demonstrada
-- [ ] 05.5 — Bloqueio de exclusão de Produto com Prêmio ativo
+- [x] 05.5 — Bloqueio de exclusão de Produto com Prêmio ativo: tentativa de excluir ProdTesteInterfaceMod foi rejeitada com a mensagem 'Produto possui premios ativos vinculados'; produto permanece listado, estoque total 7 e disponível 6
 - [x] 06.1 — Cadastro de Prêmio: seleção de ProdTesteInterfaceMod pela lupa, envio do vínculo e criação de PremTesteInterface com status DISPONIVEL e consumo 1
-- [ ] 06.2 — Conferir saldo do Produto após Prêmio: total 7, disponível 6 (não comprovado nas capturas)
+- [x] 06.2 — Conferir saldo do Produto após Prêmio: total 7 e disponível 6, comprovados nas capturas
 - [ ] 06.3 — Recusa de saldo insuficiente, sem movimentação
 - [ ] 06.4 — Editar Prêmio DISPONIVEL sem alterar vínculo/consumo
 - [ ] 06.5 — Excluir Prêmio DISPONIVEL e estornar 1 unidade do estoque
@@ -59,7 +59,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 27 de 43 testes aprovados; 16 pendentes.**
+**Total com a nova funcionalidade: 29 de 43 testes aprovados; 14 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
@@ -83,4 +83,4 @@ Na tentativa de criar `PremioInterfaceMod`, o usuário informou `ProdTesteInterf
 - Troca de vendedor limpa o produto selecionado.
 - Quantidade maior que estoque visível é bloqueada no formulário; backend valida novamente na gravação.
 
-**Reteste realizado:** selecionado vendedor 003, produto `ProdTesteInterfaceMod` (saldo inicial 7), quantidade **1** e Prêmio `PremTesteInterface` criado com status `DISPONIVEL`. Próximo passo: confirmar disponível 6 na tela Produtos e bloquear exclusão do produto vinculado (05.5). **Contador: 27/43.**
+**Reteste realizado:** selecionado vendedor 003, produto `ProdTesteInterfaceMod` (saldo inicial 7), quantidade **1** e Prêmio `PremTesteInterface` criado com status `DISPONIVEL`. Saldo disponível 6 confirmado; exclusão de Produto com Prêmio ativo bloqueada e comprovada. **Contador: 29/43.**
