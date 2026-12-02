@@ -45,3 +45,22 @@ O token e mantido apenas na memoria do navegador, sem localStorage. Um refresh e
 - CRUDs Perfil e Usuario seguem as restricoes das APIs atuais; alguns perfis do sistema sao reservados.
 - O modulo Rifa/Bilhete e sua visao de comprador serao implementados em outro bloco.
 - Testes E2E e homologacao no navegador ainda pendentes.
+
+
+### Carga massiva Excel (Bloco 03)
+
+Todas as tabelas em **Modelo de dados** (Admin) possuem os botoes:
+1. **Baixar template** — `GET /api/v1/carga/{entidade}/template`, com as colunas exatas da entidade.
+2. **Carga massiva** — escolhe arquivo `.xlsx` e confirma a inclusao via `POST /api/v1/carga/{entidade}/import`.
+
+A API valida todas as linhas antes do commit. Se ocorrer erro, nenhuma linha e
+gravada. Maximo de 500 linhas por arquivo e 2 MB. A carga e somente INSERT.
+Produto precisa de um `id_vendedor` ativo (perfil 002); estoque inicial
+atualiza estoque total e disponivel. Carga de Premio tambem desconta estoque.
+Somente Administrador acessa os endpoints de importacao.
+
+Para homologar a paginacao, usar o arquivo demonstrativo
+`sysRifas_carga_teste_120_produtos.xlsx` disponibilizado nesta conversa.
+Confirmar que `id_vendedor=003` e o Vendedor desejado no ambiente.
+
+O progresso de homologacao esta em `docs/HOMOLOGACAO_BLOCO_03.md`.
