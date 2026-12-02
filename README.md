@@ -24,7 +24,7 @@ Abra http://localhost:5173. O proxy do Vite redireciona /api para http://localho
 - Grid com pagina inicial de 50 registros, controles de paginacao e totalizador.
 - Integra API /api/v1/{entidade}/page no backend feature/produtos-premios.
 - Alteracoes e exclusoes com confirmacao, erros explicitos e recarga apos gravar.
-- Cadastro de Premio usa id_produto e quantidade, com baixa de estoque exclusiva do backend.
+- Cadastro de Premio usa seletor pesquisavel de Produto (lupa), com o UUID enviado silenciosamente ao backend e baixa de estoque exclusiva da API.
 
 **Importante:** atualize o backend para a ultima feature/produtos-premios para obter endpoints paginados antes de testar a listagem. Nao conectamos ao PostgreSQL diretamente: todas as operacoes passam pela API e suas permissoes. A lista de tabelas do menu e uma whitelist explicita, nao um explorador SQL arbitrario.
 
@@ -40,9 +40,10 @@ O token e mantido apenas na memoria do navegador, sem localStorage. Um refresh e
 
 ### Limites atuais
 
-- Pesquisa filtra somente os 50 registros da pagina aberta; busca global fica para endpoint backend futuro.
+- A pesquisa dos grids de administracao filtra somente a pagina aberta; a **lupa de Produto no Premio** faz busca global paginada no banco via endpoint /produto/lookup (20 por pagina, permissao por vendedor, somente saldo positivo).
 - Home aguardando definicao de indicadores.
 - CRUDs Perfil e Usuario seguem as restricoes das APIs atuais; alguns perfis do sistema sao reservados.
+- A lupa do Premio exige vendedor valido para busca administrativa e bloqueia quantidade superior ao saldo mostrado, sem substituir a validacao transacional da API.
 - O modulo Rifa/Bilhete e sua visao de comprador serao implementados em outro bloco.
 - Testes E2E e homologacao no navegador ainda pendentes.
 
@@ -64,3 +65,12 @@ Para homologar a paginacao, usar o arquivo demonstrativo
 Confirmar que `id_vendedor=003` e o Vendedor desejado no ambiente.
 
 O progresso de homologacao esta em `docs/HOMOLOGACAO_BLOCO_03.md`.
+
+### Seletor de Produto (lupa) no cadastro de Prêmios
+
+- Novo endpoint backend: `GET /api/v1/produto/lookup?search=fone&offset=0&limit=20&id_vendedor=003`.
+- A API lista somente produtos ativos com `estoque_disponivel > 0`, aplicando filtros de permissão **no servidor**.
+- O usuário vê nome, categoria, valor e saldo; o `id_produto` (UUID) não é exibido no formulário, mas segue no JSON ao criar o Prêmio.
+- Admin informa `id_vendedor` antes de abrir a lupa; Vendedor pesquisa apenas seus produtos.
+- Ao trocar de vendedor, a seleção anterior é limpa. Quantidade superior ao saldo mostrado é bloqueada no frontend; transação no backend permanece a garantia contra concorrência.
+- Homologação da lupa ainda pendente; não marca novos testes aprovados no checklist.
