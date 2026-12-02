@@ -28,7 +28,7 @@ Atualizado: 02/12/2026.
 - [x] 05.1 — Criar Produto: ProdTesteInterface para vendedor 003, estoque inicial 5, valor R$150; listagem 122 registros e saldo 5/5
 - [x] 05.2 — Editar Produto: alterado para ProdTesteInterfaceMod, salvo e exibido na listagem
 - [x] 05.3 — Entrada de estoque via interface: +2 unidades em ProdTesteInterfaceMod; estoque total e disponível passaram de 5 para 7, sucesso confirmado em tela
-- [ ] 05.4 — Entrada inválida (zero, negativo ou decimal)
+- [x] 05.4 — Entrada inválida: zero, -1 e 1,5 rejeitados pela validação do formulário HTML; nenhuma requisição de gravação demonstrada
 - [ ] 05.5 — Bloqueio de exclusão de Produto com Prêmio ativo
 - [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
 - [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
@@ -55,7 +55,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 25 de 43 testes aprovados; 18 pendentes.**
+**Total com a nova funcionalidade: 26 de 43 testes aprovados; 17 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
