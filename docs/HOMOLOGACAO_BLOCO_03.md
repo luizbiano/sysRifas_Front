@@ -35,7 +35,11 @@ Atualizado: 02/12/2026.
 - [x] 06.3 — Saldo insuficiente: tentativa de consumir 9 unidades de Produto com 6 disponíveis bloqueada, mensagem clara exibida no formulário; sem envio de cadastro pelo frontend
 - [x] 06.4 — Editar Prêmio DISPONIVEL: PremTesteInterface alterado para PremTesteInterfaceMod, valor estimado R$ 200,00 → R$ 250,00; consumo permanece 1 e vínculo preservado
 - [x] 06.5 — Exclusão lógica de Prêmio DISPONIVEL e estorno de 1 unidade: ProdTesteInterfaceMod voltou de 6 para 7 disponíveis, estoque total permaneceu 7 (evidência visual)
-- [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
+- [x] 07.1 — Login com Vendedor 004: menu Catálogo com Produtos e Prêmios, sem Modelo de dados; listagens próprias vazias (0 registros), conforme capturas
+- [ ] 07.2 — Login como Comprador: não deve acessar CRUD administrativo
+- [ ] 07.3 — Isolamento entre vendedores: vendedor 004 não pode consultar/alterar Produtos/Prêmios de 003
+- [ ] 07.4 — Falha de conexão com API: exibir erro sem travar
+- [ ] 07.5 — Responsividade em largura de celular
 
 ## Nova funcionalidade — Carga massiva Excel (8 casos adicionais)
 
@@ -59,7 +63,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 32 de 43 testes aprovados; 11 pendentes.**
+**Total com a nova funcionalidade: 33 de 43 testes aprovados; 10 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
