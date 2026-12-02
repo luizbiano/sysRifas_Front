@@ -32,7 +32,7 @@ Atualizado: 02/12/2026.
 - [x] 05.5 — Bloqueio de exclusão de Produto com Prêmio ativo: tentativa de excluir ProdTesteInterfaceMod foi rejeitada com a mensagem 'Produto possui premios ativos vinculados'; produto permanece listado, estoque total 7 e disponível 6
 - [x] 06.1 — Cadastro de Prêmio: seleção de ProdTesteInterfaceMod pela lupa, envio do vínculo e criação de PremTesteInterface com status DISPONIVEL e consumo 1
 - [x] 06.2 — Conferir saldo do Produto após Prêmio: total 7 e disponível 6, comprovados nas capturas
-- [ ] 06.3 — Recusa de saldo insuficiente, sem movimentação
+- [x] 06.3 — Saldo insuficiente: tentativa de consumir 9 unidades de Produto com 6 disponíveis bloqueada, mensagem clara exibida no formulário; sem envio de cadastro pelo frontend
 - [ ] 06.4 — Editar Prêmio DISPONIVEL sem alterar vínculo/consumo
 - [ ] 06.5 — Excluir Prêmio DISPONIVEL e estornar 1 unidade do estoque
 - [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
@@ -59,7 +59,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 29 de 43 testes aprovados; 14 pendentes.**
+**Total com a nova funcionalidade: 30 de 43 testes aprovados; 13 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
