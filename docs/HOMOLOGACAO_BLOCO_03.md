@@ -43,7 +43,7 @@ Atualizado: 02/12/2026.
 
 ## Nova funcionalidade — Carga massiva Excel (8 casos adicionais)
 
-- [ ] CM-01 — Admin vê Baixar template e Carga massiva nas quatro tabelas
+- [x] CM-01 — Admin vê Baixar template e Carga massiva em Perfis, Usuários, Produtos e Prêmios (quatro capturas do usuário)
 - [x] CM-02 — Template da entidade Produto baixado e validado
 - [x] CM-03 — Carga de `sysRifas_carga_teste_120_produtos.xlsx` (120 Produtos) confirmada pelo usuário
 - [x] CM-04 — Produtos: paginação com mais de 50 registros aprovada pelo usuário (verificação individual dos offsets ainda não registrada)
@@ -63,7 +63,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 38 de 43 testes aprovados; 5 pendentes.**
+**Total com a nova funcionalidade: 39 de 43 testes aprovados; 4 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
