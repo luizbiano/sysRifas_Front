@@ -28,7 +28,13 @@ Abra http://localhost:5173. O proxy do Vite redireciona /api para http://localho
 
 **Importante:** atualize o backend para a ultima feature/produtos-premios para obter endpoints paginados antes de testar a listagem. Nao conectamos ao PostgreSQL diretamente: todas as operacoes passam pela API e suas permissoes. A lista de tabelas do menu e uma whitelist explicita, nao um explorador SQL arbitrario.
 
-Identidade visual baseada no guia HTML fornecido: navy, azul, amarelo, verde, superficies claras, tabelas compactas. Navegacao e hierarquia inspiradas no Atlassian Design System, sem dependencia da biblioteca Atlaskit.
+Identidade visual **Cash Arena** baseada nos arquivos de referencia HTML e CSS recebidos:
+- **Tema Noite** (padrao): fundo preto/grafite #111411, paineis #1b221c, verde eletrico #84e635 e amarelo #f5e900.
+- **Tema Dia**: fundo branco/claro com paineis brancos, detalhes verdes e amarelo arena.
+- Alternancia Dia/Noite disponivel no login, no painel e na tela de troca de senha inicial.
+- Preferencia salva apenas no armazenamento local do navegador (`sysrifas-theme`). O JWT continua somente na memoria da aplicacao.
+- Estetica de HUD operacional: titulos em caixa alta, tabelas compactas, recortes diagonais em botoes e cores semanticas para estados.
+- A folha `src/cash-arena.css` concentra os tokens e as substituicoes visuais. `src/styles.css` preserva a estrutura responsiva das telas.
 
 O token e mantido apenas na memoria do navegador, sem localStorage. Um refresh exige novo login. Nao exponha tokens em capturas de tela.
 
