@@ -252,3 +252,19 @@ h1,h2,h3 {font-family:"Arial Narrow","Segoe UI",Arial,sans-serif;font-weight:900
   .page-hero h1 {font-size:27px;}
 }
 @media(prefers-reduced-motion:reduce) { * {transition:none!important;} }
+
+
+/* Carga massiva — comandos reutilizaveis no cabecalho de todas as tabelas Admin. */
+.content-actions {display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px;}
+.content-actions .btn {height:39px;}
+.content-actions .upload-action {background:var(--arena-accent-soft);border-color:var(--arena-accent);color:var(--arena-ink);}
+.content-actions .upload-action:hover:not(:disabled) {filter:brightness(1.07);}
+.hidden-upload {position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;}
+.alert {white-space:pre-line;overflow-wrap:anywhere;align-items:flex-start;}
+@media(max-width:1100px) {
+ .content-bar {align-items:flex-start;flex-direction:column;}
+ .content-actions {justify-content:flex-start;}
+}
+@media(max-width:560px) {
+ .content-actions .btn {flex:1 1 auto;}
+}
