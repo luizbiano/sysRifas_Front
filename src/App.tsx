@@ -289,7 +289,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
     let active = true
     setLoading(true)
     catalogApi.list(entity.key, token, pageOffset)
-      .then(res => { if (active) { setResult(res); setNotice(null) } })
+      .then(res => { if (active) { setResult(res) } })
       .catch(e => { if (active) setNotice({ type: 'error', text: detailMessage(e) }) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
