@@ -88,7 +88,7 @@ async function bulkResponseError(response: Response): Promise<never> {
     else if (detail && typeof detail === 'object') {
       message = String(detail.message || message)
       if (Array.isArray(detail.errors)) {
-        message += '\\n' + detail.errors.slice(0, 8).map((row: { linha: number; erro: string }) => `Linha ${row.linha}: ${row.erro}`).join('\\n')
+        message += '\n' + detail.errors.slice(0, 8).map((row: { linha: number; erro: string }) => `Linha ${row.linha}: ${row.erro}`).join('\n')
       }
     }
   } catch { /* erro sem JSON */ }
