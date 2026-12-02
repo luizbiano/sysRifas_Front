@@ -1,0 +1,47 @@
+# Homologação sysRifas Frontend — Bloco 03
+
+Atualizado: 02/12/2026.
+
+## Progresso preservado: 7 de 35 aprovados
+
+- [x] 01 — Login como Administrador
+- [x] 01 — Alternância Dia / Noite
+- [x] 01 — Persistência do tema
+- [x] 01 — Navegação lateral
+- [x] 01 — Logout
+- [x] 02 — Listagem das quatro entidades
+- [x] 02 — Carga inicial solicita `/usuario/page?offset=0&limit=50` (HTTP 200)
+- [ ] 02 — Paginação (retestar com 120 Produtos)
+- [ ] 02 — Pesquisa na página
+- [ ] 02 — Atualização da lista
+- [ ] 03 — Cinco testes de Perfis (consultar/criar/editar/excluir/proteger)
+- [ ] 04 — Cinco testes de Usuários (criar vendedor/editar/e-mail duplicado/validação/excluir)
+- [ ] 05 — Cinco testes de Produtos (criar/editar/entrada/entrada inválida/exclusão vinculada)
+- [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
+- [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
+
+## Nova funcionalidade — Carga massiva Excel (8 casos adicionais)
+
+- [ ] CM-01 — Admin vê Baixar template e Carga massiva nas quatro tabelas
+- [ ] CM-02 — Template da entidade Produto abre com cabeçalhos corretos
+- [ ] CM-03 — Importar `sysRifas_carga_teste_120_produtos.xlsx` (vendedor 003) e confirmar 120 inserções
+- [ ] CM-04 — Produtos: navegar pelas páginas 1, 2, 3; limites de 50 e offset 0/50/100; total incrementado em 120
+- [ ] CM-05 — Dados da página 3 sem duplicações; filtro local e Atualizar funcionam
+- [ ] CM-06 — Excel com linha inválida: API devolve 422 e não grava nenhuma linha
+- [ ] CM-07 — Vendedor e Comprador não podem acessar endpoints administrativos de carga (403)
+- [ ] CM-08 — Testar template/carga das outras três entidades com arquivos pequenos, verificando validações e regras de negócio
+
+### Contrato de importação
+
+- GET `/api/v1/carga/{entidade}/template`
+- POST `/api/v1/carga/{entidade}/import` (multipart/form-data, campo `file`)
+- Entidades suportadas: `perfil`, `usuario`, `produto`, `premio`.
+- Somente Admin; somente INSERT; rollback integral em falhas; máximo 500 linhas e 2 MB.
+- Erros de validação apresentam linhas problemáticas no painel.
+- Para Usuários, senhas do arquivo são processadas pelo backend e exigem troca no primeiro acesso; evite guardar planilhas com senhas.
+- Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
+- Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
+
+**Total com a nova funcionalidade: 7 de 43 testes aprovados; 36 pendentes.**
+
+Não foi realizada homologação dos novos testes neste documento.
