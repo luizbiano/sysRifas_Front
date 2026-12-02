@@ -23,7 +23,7 @@ Atualizado: 02/12/2026.
 - [x] 04.1 — Criar Vendedor: usuário 004 (Teste3, perfil 002) salvo com sucesso e exibido na lista
 - [x] 04.2 — Editar usuário: 004 alterado para Teste3 Modificado, persistência confirmada na listagem e mensagem de sucesso
 - [x] 04.3 — Rejeitar e-mail duplicado: formulário apresenta 'E-mail ja cadastrado', mantém dados e permite correção (reteste visual aprovado)
-- [ ] 04.4 — Validar campos obrigatórios
+- [x] 04.4 — Campos obrigatórios: nome vazio, e-mail inválido, senha curta e perfil não selecionado bloqueados (capturas do navegador); melhoria pendente: mensagem da senha está em inglês
 - [ ] 04.5 — Excluir usuário de teste (não excluir 004 antes do teste de isolamento entre vendedores)
 - [ ] 05 — Cinco testes de Produtos (criar/editar/entrada/entrada inválida/exclusão vinculada)
 - [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
@@ -51,10 +51,14 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 21 de 43 testes aprovados; 22 pendentes.**
+**Total com a nova funcionalidade: 22 de 43 testes aprovados; 21 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
 ## Incidente UX-001 — Erro oculto no formulário (02/12/2026)
 
 Na tentativa de cadastrar Usuário com e-mail duplicado, a API recusava a gravação, mas a mensagem aparecia na listagem atrás do modal. Correção no frontend: mensagem de erro dentro do diálogo, com `role=alert`, sem fechar o formulário nem perder valores. Teste 04.3 **aprovado no reteste**, com mensagem visível e valores do formulário preservados.
+
+## Observação UX-002 — Validação de senha
+
+As capturas do teste 04.4 mostram bloqueio correto de nome vazio, e-mail inválido, senha com menos de 12 caracteres e perfil sem seleção. A validação da senha retorna a mensagem genérica em inglês (`String should have at least 12 characters`), que deve ser refinada para português em melhoria separada.
