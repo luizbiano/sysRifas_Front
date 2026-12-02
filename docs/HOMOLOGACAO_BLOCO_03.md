@@ -2,7 +2,7 @@
 
 Atualizado: 02/12/2026.
 
-## Progresso preservado: 7 de 35 aprovados
+## Progresso inicial preservado: 7 de 35 aprovados
 
 - [x] 01 — Login como Administrador
 - [x] 01 — Alternância Dia / Noite
@@ -23,8 +23,8 @@ Atualizado: 02/12/2026.
 ## Nova funcionalidade — Carga massiva Excel (8 casos adicionais)
 
 - [ ] CM-01 — Admin vê Baixar template e Carga massiva nas quatro tabelas
-- [ ] CM-02 — Template da entidade Produto abre com cabeçalhos corretos
-- [ ] CM-03 — Importar `sysRifas_carga_teste_120_produtos.xlsx` (vendedor 003) e confirmar 120 inserções
+- [x] CM-02 — Template da entidade Produto baixado e validado
+- [x] CM-03 — Carga de `sysRifas_carga_teste_120_produtos.xlsx` (120 Produtos) confirmada pelo usuário
 - [ ] CM-04 — Produtos: navegar pelas páginas 1, 2, 3; limites de 50 e offset 0/50/100; total incrementado em 120
 - [ ] CM-05 — Dados da página 3 sem duplicações; filtro local e Atualizar funcionam
 - [ ] CM-06 — Excel com linha inválida: API devolve 422 e não grava nenhuma linha
@@ -42,6 +42,6 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 7 de 43 testes aprovados; 36 pendentes.**
+**Total com a nova funcionalidade: 9 de 43 testes aprovados; 34 pendentes.**
 
-Não foi realizada homologação dos novos testes neste documento.
+CM-02 e CM-03 homologados pelo usuário. A navegação entre as páginas e os demais controles da tabela ainda serão validados.
