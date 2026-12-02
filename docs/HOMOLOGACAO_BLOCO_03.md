@@ -66,3 +66,17 @@ Na tentativa de cadastrar Usuário com e-mail duplicado, a API recusava a grava�
 ## Observação UX-002 — Validação de senha
 
 As capturas do teste 04.4 mostram bloqueio correto de nome vazio, e-mail inválido, senha com menos de 12 caracteres e perfil sem seleção. A validação da senha retorna a mensagem genérica em inglês (`String should have at least 12 characters`), que deve ser refinada para português em melhoria separada.
+
+## Melhoria UX-003 — Seleção de Produto por lupa (02/12/2026)
+
+Na tentativa de criar `PremioInterfaceMod`, o usuário informou `ProdTesteInterfaceMod` no antigo campo técnico `id_produto`, resultando em "String should have at least 36 characters". Não é correto exigir UUID do usuário.
+
+**Implementação publicada, homologação pendente:**
+- Campo visual `Produto` com lupa pesquisável.
+- Busca global por nome, 20 resultados por página, filtros de acesso no backend e apenas produtos ativos com saldo disponível.
+- Nome, categoria, valor e saldo na lista; UUID enviado silenciosamente à API.
+- Admin deve informar primeiro o vendedor; vendedor vê somente seu catálogo.
+- Troca de vendedor limpa o produto selecionado.
+- Quantidade maior que estoque visível é bloqueada no formulário; backend valida novamente na gravação.
+
+**Reteste:** selecionar vendedor 003 → lupa → procurar `ProdTesteInterfaceMod` (saldo 7) → selecionar → quantidade 2 → salvar. Confirmar Prêmio disponível, saldo Produto 5, e posteriormente bloqueio de exclusão de Produto vinculado (05.5). **Contador permanece 26/43 até reteste.**
