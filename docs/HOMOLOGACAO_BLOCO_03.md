@@ -11,7 +11,7 @@ Atualizado: 02/12/2026.
 - [x] 01 — Logout
 - [x] 02 — Listagem das quatro entidades
 - [x] 02 — Carga inicial solicita `/usuario/page?offset=0&limit=50` (HTTP 200)
-- [ ] 02 — Paginação (retestar com 120 Produtos)
+- [x] 02 — Paginação com mais de 50 Produtos (validada pelo usuário)
 - [ ] 02 — Pesquisa na página
 - [ ] 02 — Atualização da lista
 - [ ] 03 — Cinco testes de Perfis (consultar/criar/editar/excluir/proteger)
@@ -25,7 +25,7 @@ Atualizado: 02/12/2026.
 - [ ] CM-01 — Admin vê Baixar template e Carga massiva nas quatro tabelas
 - [x] CM-02 — Template da entidade Produto baixado e validado
 - [x] CM-03 — Carga de `sysRifas_carga_teste_120_produtos.xlsx` (120 Produtos) confirmada pelo usuário
-- [ ] CM-04 — Produtos: navegar pelas páginas 1, 2, 3; limites de 50 e offset 0/50/100; total incrementado em 120
+- [x] CM-04 — Produtos: paginação com mais de 50 registros aprovada pelo usuário (verificação individual dos offsets ainda não registrada)
 - [ ] CM-05 — Dados da página 3 sem duplicações; filtro local e Atualizar funcionam
 - [ ] CM-06 — Excel com linha inválida: API devolve 422 e não grava nenhuma linha
 - [ ] CM-07 — Vendedor e Comprador não podem acessar endpoints administrativos de carga (403)
@@ -42,6 +42,6 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 9 de 43 testes aprovados; 34 pendentes.**
+**Total com a nova funcionalidade: 11 de 43 testes aprovados; 32 pendentes.**
 
-CM-02 e CM-03 homologados pelo usuário. A navegação entre as páginas e os demais controles da tabela ainda serão validados.
+CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Pesquisa, atualização, ausência de duplicados e detalhes técnicos dos offsets ainda não foram verificados individualmente.
