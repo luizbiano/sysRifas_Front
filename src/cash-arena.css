@@ -268,3 +268,18 @@ h1,h2,h3 {font-family:"Arial Narrow","Segoe UI",Arial,sans-serif;font-weight:900
 @media(max-width:560px) {
  .content-actions .btn {flex:1 1 auto;}
 }
+
+/* Erros de gravacao devem aparecer dentro do modal, acima dos campos. */
+.editor-modal .form-error {
+  margin: 18px 26px 0;
+  padding: 12px 14px;
+  border-radius: 3px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.editor-modal .form-error strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.editor-modal .form-error p { margin: 0; font-size: 12px; line-height: 1.5; }
+.editor-modal .form-error svg { flex-shrink: 0; margin-top: 1px; }
