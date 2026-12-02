@@ -47,7 +47,7 @@ Atualizado: 02/12/2026.
 - [x] CM-02 — Template da entidade Produto baixado e validado
 - [x] CM-03 — Carga de `sysRifas_carga_teste_120_produtos.xlsx` (120 Produtos) confirmada pelo usuário
 - [x] CM-04 — Produtos: paginação com mais de 50 registros aprovada pelo usuário (verificação individual dos offsets ainda não registrada)
-- [ ] CM-05 — Dados da página 3 sem duplicações; filtro local e Atualizar funcionam
+- [ ] CM-05 — Páginas 1 e 2 evidenciadas (122 registros, 1–50 e 51–100); pendente comprovar página 3, filtro local e Atualizar nesta rodada
 - [ ] CM-06 — Excel com linha inválida: API devolve 422 e não grava nenhuma linha
 - [ ] CM-07 — Vendedor e Comprador não podem acessar endpoints administrativos de carga (403)
 - [ ] CM-08 — Testar template/carga das outras três entidades com arquivos pequenos, verificando validações e regras de negócio
