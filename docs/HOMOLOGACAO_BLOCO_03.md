@@ -30,7 +30,11 @@ Atualizado: 02/12/2026.
 - [x] 05.3 — Entrada de estoque via interface: +2 unidades em ProdTesteInterfaceMod; estoque total e disponível passaram de 5 para 7, sucesso confirmado em tela
 - [x] 05.4 — Entrada inválida: zero, -1 e 1,5 rejeitados pela validação do formulário HTML; nenhuma requisição de gravação demonstrada
 - [ ] 05.5 — Bloqueio de exclusão de Produto com Prêmio ativo
-- [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
+- [x] 06.1 — Cadastro de Prêmio: seleção de ProdTesteInterfaceMod pela lupa, envio do vínculo e criação de PremTesteInterface com status DISPONIVEL e consumo 1
+- [ ] 06.2 — Conferir saldo do Produto após Prêmio: total 7, disponível 6 (não comprovado nas capturas)
+- [ ] 06.3 — Recusa de saldo insuficiente, sem movimentação
+- [ ] 06.4 — Editar Prêmio DISPONIVEL sem alterar vínculo/consumo
+- [ ] 06.5 — Excluir Prêmio DISPONIVEL e estornar 1 unidade do estoque
 - [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
 
 ## Nova funcionalidade — Carga massiva Excel (8 casos adicionais)
@@ -55,7 +59,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 26 de 43 testes aprovados; 17 pendentes.**
+**Total com a nova funcionalidade: 27 de 43 testes aprovados; 16 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
@@ -71,7 +75,7 @@ As capturas do teste 04.4 mostram bloqueio correto de nome vazio, e-mail inváli
 
 Na tentativa de criar `PremioInterfaceMod`, o usuário informou `ProdTesteInterfaceMod` no antigo campo técnico `id_produto`, resultando em "String should have at least 36 characters". Não é correto exigir UUID do usuário.
 
-**Implementação publicada, homologação pendente:**
+**Implementação publicada, fluxo de seleção e cadastro homologado:**
 - Campo visual `Produto` com lupa pesquisável.
 - Busca global por nome, 20 resultados por página, filtros de acesso no backend e apenas produtos ativos com saldo disponível.
 - Nome, categoria, valor e saldo na lista; UUID enviado silenciosamente à API.
@@ -79,4 +83,4 @@ Na tentativa de criar `PremioInterfaceMod`, o usuário informou `ProdTesteInterf
 - Troca de vendedor limpa o produto selecionado.
 - Quantidade maior que estoque visível é bloqueada no formulário; backend valida novamente na gravação.
 
-**Reteste:** selecionar vendedor 003 → lupa → procurar `ProdTesteInterfaceMod` (saldo 7) → selecionar → quantidade 2 → salvar. Confirmar Prêmio disponível, saldo Produto 5, e posteriormente bloqueio de exclusão de Produto vinculado (05.5). **Contador permanece 26/43 até reteste.**
+**Reteste realizado:** selecionado vendedor 003, produto `ProdTesteInterfaceMod` (saldo inicial 7), quantidade **1** e Prêmio `PremTesteInterface` criado com status `DISPONIVEL`. Próximo passo: confirmar disponível 6 na tela Produtos e bloquear exclusão do produto vinculado (05.5). **Contador: 27/43.**
