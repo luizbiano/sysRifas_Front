@@ -14,7 +14,12 @@ Atualizado: 02/12/2026.
 - [x] 02 — Paginação com mais de 50 Produtos (validada pelo usuário)
 - [x] 02 — Pesquisa na página de Produtos (validada pelo usuário)
 - [x] 02 — Atualização da lista após modificar Produto (validada pelo usuário)
-- [ ] 03 — Cinco testes de Perfis (consultar/criar/editar/excluir/proteger)
+- [x] 03.1 — Consultar Perfis: 001 Admin, 002 Vendedor, 003 Comprador visíveis na lista
+- [x] 03.2 — Criar Perfil: 004 Teste Cad incluído e exibido, mensagem de sucesso
+- [x] 03.3 — Editar Perfil: 004 alterado para Teste Cad Modif, valor visto no diálogo de exclusão
+- [x] 03.4 — Excluir Perfil: confirmação e retorno para três registros, mensagem de sucesso
+- [x] 03.5 — Proteger Perfis reservados: ações de edição/exclusão desabilitadas na interface para 001, 002 e 003
+  - Observação: o bloqueio direto via API ainda não foi testado neste ciclo; validação registrada é da interface.
 - [ ] 04 — Cinco testes de Usuários (criar vendedor/editar/e-mail duplicado/validação/excluir)
 - [ ] 05 — Cinco testes de Produtos (criar/editar/entrada/entrada inválida/exclusão vinculada)
 - [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
@@ -42,6 +47,6 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 13 de 43 testes aprovados; 30 pendentes.**
+**Total com a nova funcionalidade: 18 de 43 testes aprovados; 25 pendentes.**
 
-CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Pesquisa, atualização, ausência de duplicados e detalhes técnicos dos offsets ainda não foram verificados individualmente.
+CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
