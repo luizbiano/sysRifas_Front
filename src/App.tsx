@@ -179,9 +179,9 @@ function HomePage({ me, onScreen }: { me: Session; onScreen: (screen: Screen) =>
 
 type Editor = { mode: 'new' | 'edit'; row?: RecordRow }
 
-function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading }: {
+function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error }: {
   entity: EntityDefinition; initial: Editor; isAdmin: boolean;
-  onCancel: () => void; onSave: (values: Record<string, unknown>) => void; loading: boolean
+  onCancel: () => void; onSave: (values: Record<string, unknown>) => void; loading: boolean; error: string | null
 }) {
   const fields = entity.fields.filter(f => !(initial.mode === 'edit' && f.createOnly) && (isAdmin || !f.adminOnly))
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -208,6 +208,7 @@ function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading }: {
     <section role="dialog" aria-modal="true" aria-labelledby="editor-title" className="editor-modal">
       <div className="modal-head"><div><span className="eyebrow light">CADASTRO</span><h2 id="editor-title">{initial.mode === 'new' ? 'Novo' : 'Editar'} {entity.singular.toLowerCase()}</h2></div><button aria-label="Fechar" className="close-button" onClick={onCancel}><X size={21} /></button></div>
       <form onSubmit={submit}>
+        {error && <div role="alert" aria-live="assertive" className="alert error form-error"><CircleAlert size={19} /><div><strong>Não foi possível salvar o registro.</strong><p>{error}</p></div></div>}
         <div className="form-grid">
           {initial.mode === 'edit' && <div className="form-field wide"><label>Identificador</label><input value={initial.row?.id || ''} disabled /></div>}
           {fields.map(field => <FormField key={field.name} field={field} value={values[field.name] || ''} onChange={v => change(field.name, v)} />)}
@@ -250,6 +251,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
   const [reload, setReload] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
+  const [editorError, setEditorError] = useState<string | null>(null)
   const [stock, setStock] = useState<RecordRow | null>(null)
   const [busy, setBusy] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -303,14 +305,15 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
 
   async function save(payload: Record<string, unknown>) {
     if (!editor) return
-    if (Object.keys(payload).length === 0) { setNotice({ type: 'error', text: 'Nenhuma alteração foi informada.' }); return }
+    setEditorError(null)
+    if (Object.keys(payload).length === 0) { setEditorError('Nenhuma alteração foi informada.'); return }
     setBusy(true)
     try {
       if (editor.mode === 'new') await catalogApi.create(entity.key, token, payload)
       else if (editor.row) await catalogApi.update(entity.key, token, editor.row.id, payload)
       setEditor(null); setReload(n => n + 1)
       setNotice({ type: 'success', text: 'Registro salvo com sucesso.' })
-    } catch (e) { setNotice({ type: 'error', text: detailMessage(e) }) }
+    } catch (e) { setEditorError(detailMessage(e)) }
     finally { setBusy(false) }
   }
 
@@ -350,7 +353,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
           <button className="btn secondary upload-action" onClick={() => bulkFileRef.current?.click()} disabled={bulkBusy} title="Selecionar Excel para carga massiva"><Upload size={16} /> {bulkBusy ? 'Processando…' : 'Carga massiva'}</button>
         </>}
         <button className="btn secondary" onClick={() => setReload(v => v + 1)} disabled={loading}><RefreshCcw size={16} /> Atualizar</button>
-        <button className="btn primary" onClick={() => { setNotice(null); setEditor({ mode: 'new' }) }}><Plus size={17} /> Novo {entity.singular.toLowerCase()}</button>
+        <button className="btn primary" onClick={() => { setNotice(null); setEditorError(null); setEditor({ mode: 'new' }) }}><Plus size={17} /> Novo {entity.singular.toLowerCase()}</button>
       </div></div>
       {notice && <div role="alert" className={`alert ${notice.type}`}><span>{notice.type === 'success' ? <CircleCheck size={18} /> : <CircleAlert size={18} />}</span><span>{notice.text}</span><button onClick={() => setNotice(null)} aria-label="Fechar aviso"><X size={16} /></button></div>}
       <section className="data-card">
@@ -369,7 +372,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
                 String(row[c.key] ?? '—')}
             </td>)}
             <td><div className="row-actions">
-              <button title="Editar" aria-label={`Editar ${row.id}`} onClick={() => { setNotice(null); setEditor({ mode: 'edit', row }) }} disabled={busy || isProtectedRecord(entity.key, row.id) || (entity.key === 'premio' && row.status !== 'DISPONIVEL')}><Pencil size={16} /></button>
+              <button title="Editar" aria-label={`Editar ${row.id}`} onClick={() => { setNotice(null); setEditorError(null); setEditor({ mode: 'edit', row }) }} disabled={busy || isProtectedRecord(entity.key, row.id) || (entity.key === 'premio' && row.status !== 'DISPONIVEL')}><Pencil size={16} /></button>
               {entity.key === 'produto' && <button title="Entrada de estoque" aria-label={`Entrada de estoque para ${row.id}`} onClick={() => setStock(row)} disabled={busy}><ArrowDownToLine size={16} /></button>}
               <button title="Excluir" aria-label={`Excluir ${row.id}`} onClick={() => remove(row)} disabled={busy || isProtectedRecord(entity.key, row.id) || (entity.key === 'premio' && row.status !== 'DISPONIVEL')}><Trash2 size={16} /></button>
             </div></td>
@@ -379,7 +382,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
       </section>
       <p className="footnote"><LockKeyhole size={14} /> Alterações são enviadas para a API com as permissões do usuário autenticado. O frontend não acessa o banco diretamente.</p>
     </div>
-    {editor && <RecordForm key={editor.mode + (editor.row?.id || entity.key)} entity={entity} initial={editor} isAdmin={isAdmin} onCancel={() => setEditor(null)} onSave={save} loading={busy} />}
+    {editor && <RecordForm key={editor.mode + (editor.row?.id || entity.key)} entity={entity} initial={editor} isAdmin={isAdmin} onCancel={() => { setEditor(null); setEditorError(null) }} onSave={save} loading={busy} error={editorError} />}
     {stock && <StockModal onCancel={() => setStock(null)} onSave={addStock} busy={busy} />}
   </>
 }
