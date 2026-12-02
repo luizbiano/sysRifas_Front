@@ -56,6 +56,28 @@ export async function api<T>(
   return payload as T
 }
 
+export type AvailableProduct = {
+  id: string
+  id_vendedor: string
+  nome: string
+  categoria: string | null
+  valor_referencia: string | number | null
+  estoque_total: number
+  estoque_disponivel: number
+}
+
+export const productLookupApi = {
+  search: (token: string, search: string, offset = 0, ownerId?: string) => {
+    const params = new URLSearchParams({
+      search,
+      offset: String(offset),
+      limit: '20'
+    })
+    if (ownerId) params.set('id_vendedor', ownerId)
+    return api<Page<AvailableProduct>>(`/produto/lookup?${params}`, token)
+  }
+}
+
 export const catalogApi = {
   list: (entity: string, token: string, offset = 0) =>
     api<Page<RecordRow>>(`/${entity}/page?offset=${offset}&limit=50`, token),
