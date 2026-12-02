@@ -24,7 +24,7 @@ Atualizado: 02/12/2026.
 - [x] 04.2 — Editar usuário: 004 alterado para Teste3 Modificado, persistência confirmada na listagem e mensagem de sucesso
 - [x] 04.3 — Rejeitar e-mail duplicado: formulário apresenta 'E-mail ja cadastrado', mantém dados e permite correção (reteste visual aprovado)
 - [x] 04.4 — Campos obrigatórios: nome vazio, e-mail inválido, senha curta e perfil não selecionado bloqueados (capturas do navegador); melhoria pendente: mensagem da senha está em inglês
-- [ ] 04.5 — Excluir usuário de teste (não excluir 004 antes do teste de isolamento entre vendedores)
+- [x] 04.5 — Exclusão lógica: Usuário temporário 005 (Teste4) incluído, confirmação de exclusão exibida, mensagem de sucesso e listagem retornou de 5 para 4; vendedores 003 e 004 preservados
 - [x] 05.1 — Criar Produto: ProdTesteInterface para vendedor 003, estoque inicial 5, valor R$150; listagem 122 registros e saldo 5/5
 - [x] 05.2 — Editar Produto: alterado para ProdTesteInterfaceMod, salvo e exibido na listagem
 - [x] 05.3 — Entrada de estoque via interface: +2 unidades em ProdTesteInterfaceMod; estoque total e disponível passaram de 5 para 7, sucesso confirmado em tela
@@ -63,7 +63,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 37 de 43 testes aprovados; 6 pendentes.**
+**Total com a nova funcionalidade: 38 de 43 testes aprovados; 5 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
