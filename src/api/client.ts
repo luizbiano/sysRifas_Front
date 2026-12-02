@@ -71,3 +71,55 @@ export const catalogApi = {
       body: JSON.stringify({ quantidade: quantity })
     })
 }
+
+export type BulkImportResult = {
+  entidade: string
+  inseridos: number
+  total_linhas: number
+  message: string
+}
+
+async function bulkResponseError(response: Response): Promise<never> {
+  let message = `Erro HTTP ${response.status} durante a carga.`
+  try {
+    const body = await response.json()
+    const detail = body?.detail
+    if (typeof detail === 'string') message = detail
+    else if (detail && typeof detail === 'object') {
+      message = String(detail.message || message)
+      if (Array.isArray(detail.errors)) {
+        message += '\\n' + detail.errors.slice(0, 8).map((row: { linha: number; erro: string }) => `Linha ${row.linha}: ${row.erro}`).join('\\n')
+      }
+    }
+  } catch { /* erro sem JSON */ }
+  throw new ApiError(response.status, message)
+}
+
+export const bulkApi = {
+  async downloadTemplate(entity: string, token: string): Promise<void> {
+    const response = await fetch(`/api/v1/carga/${encodeURIComponent(entity)}/template`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (!response.ok) return bulkResponseError(response)
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `sysRifas_template_${entity}.xlsx`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000)
+  },
+  async upload(entity: string, token: string, file: File): Promise<BulkImportResult> {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await fetch(`/api/v1/carga/${encodeURIComponent(entity)}/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form
+    })
+    if (!response.ok) return bulkResponseError(response)
+    return response.json() as Promise<BulkImportResult>
+  }
+}
