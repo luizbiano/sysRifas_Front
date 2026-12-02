@@ -20,7 +20,11 @@ Atualizado: 02/12/2026.
 - [x] 03.4 — Excluir Perfil: confirmação e retorno para três registros, mensagem de sucesso
 - [x] 03.5 — Proteger Perfis reservados: ações de edição/exclusão desabilitadas na interface para 001, 002 e 003
   - Observação: o bloqueio direto via API ainda não foi testado neste ciclo; validação registrada é da interface.
-- [ ] 04 — Cinco testes de Usuários (criar vendedor/editar/e-mail duplicado/validação/excluir)
+- [x] 04.1 — Criar Vendedor: usuário 004 (Teste3, perfil 002) salvo com sucesso e exibido na lista
+- [ ] 04.2 — Editar usuário
+- [ ] 04.3 — Rejeitar e-mail duplicado
+- [ ] 04.4 — Validar campos obrigatórios
+- [ ] 04.5 — Excluir usuário de teste (não excluir 004 antes do teste de isolamento entre vendedores)
 - [ ] 05 — Cinco testes de Produtos (criar/editar/entrada/entrada inválida/exclusão vinculada)
 - [ ] 06 — Cinco testes de Prêmios (criar/consumir/insuficiente/editar/excluir e estornar)
 - [ ] 07 — Cinco testes de Segurança e estabilidade (vendedor/comprador/isolamento/erro API/responsividade)
@@ -47,6 +51,6 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 18 de 43 testes aprovados; 25 pendentes.**
+**Total com a nova funcionalidade: 19 de 43 testes aprovados; 24 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
