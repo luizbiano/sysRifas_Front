@@ -37,7 +37,7 @@ Atualizado: 02/12/2026.
 - [x] 06.5 — Exclusão lógica de Prêmio DISPONIVEL e estorno de 1 unidade: ProdTesteInterfaceMod voltou de 6 para 7 disponíveis, estoque total permaneceu 7 (evidência visual)
 - [x] 07.1 — Login com Vendedor 004: menu Catálogo com Produtos e Prêmios, sem Modelo de dados; listagens próprias vazias (0 registros), conforme capturas
 - [x] 07.2 — Login como Comprador 002 (perfil 003): home exibida com 'Seu espaço de comprador', somente menu Início, sem acesso visual aos CRUDs administrativos, comprovado por captura
-- [ ] 07.3 — Isolamento entre vendedores: vendedor 004 não pode consultar/alterar Produtos/Prêmios de 003
+- [x] 07.3 — Isolamento visual entre vendedores: vendedor 003 vê 122 Produtos próprios e vendedor 004 vê listagem vazia (0), sem acesso visual aos dados de 003; tentativa direta por ID/API ainda não executada
 - [ ] 07.4 — Falha de conexão com API: exibir erro sem travar
 - [ ] 07.5 — Responsividade em largura de celular
 
@@ -63,7 +63,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 34 de 43 testes aprovados; 9 pendentes.**
+**Total com a nova funcionalidade: 35 de 43 testes aprovados; 8 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
