@@ -50,7 +50,7 @@ Atualizado: 02/12/2026.
 - [x] CM-05 — Produtos: paginação de 122 registros até a página 3, filtro local já homologado no Grupo 02 e botão Atualizar validado pelo usuário (página 3 e atualização confirmadas sem novas capturas)
 - [x] CM-06 — Excel com nome obrigatório ausente na linha 2: importação integralmente rejeitada, erro 'Falha na validacao da planilha; nada foi gravado' e 'Linha 2: nome: Field required' (confirmado pelo usuário)
 - [x] CM-07 — Vendedor 004 e Comprador 002 não visualizam botões de carga massiva (confirmado pelo usuário); bloqueio direto dos endpoints (403) ainda não foi testado
-- [ ] CM-08 — Testar template/carga das outras três entidades com arquivos pequenos, verificando validações e regras de negócio
+- [x] CM-08 — Templates e importações em pequena escala para Perfis, Usuários e Prêmios aprovados pelo usuário, respeitando validações e regras de negócio
 
 ### Contrato de importação
 
@@ -63,7 +63,7 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 42 de 43 testes aprovados; 1 pendente.**
+**Total com a nova funcionalidade: 43 de 43 testes aprovados; 0 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Grupo 03 homologado pela interface em seis capturas (consulta, criação, edição, exclusão e proteção visual). Ausência de duplicados na última página e detalhes técnicos dos offsets permanecem sem verificação individual.
 
