@@ -13,7 +13,7 @@ Atualizado: 02/12/2026.
 - [x] 02 — Carga inicial solicita `/usuario/page?offset=0&limit=50` (HTTP 200)
 - [x] 02 — Paginação com mais de 50 Produtos (validada pelo usuário)
 - [x] 02 — Pesquisa na página de Produtos (validada pelo usuário)
-- [ ] 02 — Atualização da lista
+- [x] 02 — Atualização da lista após modificar Produto (validada pelo usuário)
 - [ ] 03 — Cinco testes de Perfis (consultar/criar/editar/excluir/proteger)
 - [ ] 04 — Cinco testes de Usuários (criar vendedor/editar/e-mail duplicado/validação/excluir)
 - [ ] 05 — Cinco testes de Produtos (criar/editar/entrada/entrada inválida/exclusão vinculada)
@@ -42,6 +42,6 @@ Atualizado: 02/12/2026.
 - Carga de Prêmios consome quantidade do estoque disponível de cada Produto em transação.
 - Para o arquivo demonstrativo de 120 Produtos, verificar se o vendedor `003` existe e possui perfil `002`.
 
-**Total com a nova funcionalidade: 12 de 43 testes aprovados; 31 pendentes.**
+**Total com a nova funcionalidade: 13 de 43 testes aprovados; 30 pendentes.**
 
 CM-02, CM-03, paginação do Grupo 02 e CM-04 homologados pelo usuário. Pesquisa, atualização, ausência de duplicados e detalhes técnicos dos offsets ainda não foram verificados individualmente.
