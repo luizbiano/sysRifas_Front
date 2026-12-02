@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, Boxes, Check, ChevronDown, ChevronLeft,
+  ArrowDownToLine, ArrowRight, Boxes, Check, ChevronDown, ChevronLeft,
   ChevronRight, CircleAlert, CircleCheck, Database, Gift, Home, Layers3, LockKeyhole,
   LogOut, Menu, Package, Pencil, Plus, RefreshCcw, Search, ShieldCheck, Ticket,
   Trash2, UserRound, Users, WalletCards, X
 } from 'lucide-react'
-import { api, ApiError, catalogApi, type Page, type RecordRow, type Session } from './api/client'
+import { api, catalogApi, type Page, type RecordRow, type Session } from './api/client'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
 
 const PAGE_SIZE = 50
