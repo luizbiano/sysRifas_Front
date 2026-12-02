@@ -5,7 +5,8 @@ import {
   LogOut, Menu, Package, Pencil, Plus, RefreshCcw, Search, ShieldCheck, Ticket,
   Trash2, UserRound, Users, WalletCards, X, Sun, Moon
 } from 'lucide-react'
-import { api, bulkApi, catalogApi, type Page, type RecordRow, type Session } from './api/client'
+import { api, bulkApi, catalogApi, type AvailableProduct, type Page, type RecordRow, type Session } from './api/client'
+import ProductPicker from './components/ProductPicker'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
 
 const PAGE_SIZE = 50
@@ -179,9 +180,9 @@ function HomePage({ me, onScreen }: { me: Session; onScreen: (screen: Screen) =>
 
 type Editor = { mode: 'new' | 'edit'; row?: RecordRow }
 
-function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error }: {
+function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error, token }: {
   entity: EntityDefinition; initial: Editor; isAdmin: boolean;
-  onCancel: () => void; onSave: (values: Record<string, unknown>) => void; loading: boolean; error: string | null
+  onCancel: () => void; onSave: (values: Record<string, unknown>) => void; loading: boolean; error: string | null; token: string
 }) {
   const fields = entity.fields.filter(f => !(initial.mode === 'edit' && f.createOnly) && (isAdmin || !f.adminOnly))
   const [values, setValues] = useState<Record<string, string>>(() => {
@@ -192,9 +193,44 @@ function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error
     }
     return result
   })
-  const change = (name: string, value: string) => setValues(s => ({ ...s, [name]: value }))
+  const [selectedProduct, setSelectedProduct] = useState<AvailableProduct | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const change = (name: string, value: string) => {
+    setValidationError(null)
+    if (name === 'id_vendedor' && entity.key === 'premio') {
+      setSelectedProduct(null)
+      setValues(current => ({ ...current, [name]: value, id_produto: '' }))
+    } else {
+      setValues(current => ({ ...current, [name]: value }))
+    }
+  }
+  const selectProduct = (product: AvailableProduct | null) => {
+    setValidationError(null)
+    setSelectedProduct(product)
+    setValues(current => ({ ...current, id_produto: product?.id ?? '' }))
+  }
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    setValidationError(null)
+    if (entity.key === 'premio' && initial.mode === 'new') {
+      if (!selectedProduct) {
+        setValidationError('Selecione um produto pela lupa antes de salvar o prêmio.')
+        return
+      }
+      if (isAdmin && selectedProduct.id_vendedor !== values.id_vendedor) {
+        setValidationError('O produto selecionado não pertence ao vendedor informado.')
+        return
+      }
+      const quantidade = Number(values.quantidade)
+      if (!Number.isInteger(quantidade) || quantidade <= 0) {
+        setValidationError('Informe uma quantidade inteira maior que zero.')
+        return
+      }
+      if (quantidade > selectedProduct.estoque_disponivel) {
+        setValidationError(`Saldo insuficiente: o produto possui ${selectedProduct.estoque_disponivel} unidade(s) disponível(is).`)
+        return
+      }
+    }
     const payload: Record<string, unknown> = {}
     for (const f of fields) {
       const value = values[f.name]?.trim() ?? ''
@@ -208,10 +244,12 @@ function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error
     <section role="dialog" aria-modal="true" aria-labelledby="editor-title" className="editor-modal">
       <div className="modal-head"><div><span className="eyebrow light">CADASTRO</span><h2 id="editor-title">{initial.mode === 'new' ? 'Novo' : 'Editar'} {entity.singular.toLowerCase()}</h2></div><button aria-label="Fechar" className="close-button" onClick={onCancel}><X size={21} /></button></div>
       <form onSubmit={submit}>
-        {error && <div role="alert" aria-live="assertive" className="alert error form-error"><CircleAlert size={19} /><div><strong>Não foi possível salvar o registro.</strong><p>{error}</p></div></div>}
+        {(error || validationError) && <div role="alert" aria-live="assertive" className="alert error form-error"><CircleAlert size={19} /><div><strong>Não foi possível salvar o registro.</strong><p>{validationError || error}</p></div></div>}
         <div className="form-grid">
           {initial.mode === 'edit' && <div className="form-field wide"><label>Identificador</label><input value={initial.row?.id || ''} disabled /></div>}
-          {fields.map(field => <FormField key={field.name} field={field} value={values[field.name] || ''} onChange={v => change(field.name, v)} />)}
+          {fields.map(field => field.name === 'id_produto' && entity.key === 'premio' && initial.mode === 'new' ?
+            <ProductPicker key={field.name} token={token} admin={isAdmin} ownerId={values.id_vendedor || ''} selected={selectedProduct} onSelect={selectProduct} required={true} /> :
+            <FormField key={field.name} field={field} value={values[field.name] || ''} onChange={v => change(field.name, v)} />)}
         </div>
         <div className="modal-footer"><button type="button" className="btn secondary" onClick={onCancel}>Cancelar</button><button type="submit" disabled={loading} className="btn primary"><Check size={17} />{loading ? 'Salvando…' : 'Salvar registro'}</button></div>
       </form>
@@ -382,7 +420,7 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
       </section>
       <p className="footnote"><LockKeyhole size={14} /> Alterações são enviadas para a API com as permissões do usuário autenticado. O frontend não acessa o banco diretamente.</p>
     </div>
-    {editor && <RecordForm key={editor.mode + (editor.row?.id || entity.key)} entity={entity} initial={editor} isAdmin={isAdmin} onCancel={() => { setEditor(null); setEditorError(null) }} onSave={save} loading={busy} error={editorError} />}
+    {editor && <RecordForm key={editor.mode + (editor.row?.id || entity.key)} entity={entity} initial={editor} isAdmin={isAdmin} onCancel={() => { setEditor(null); setEditorError(null) }} onSave={save} loading={busy} error={editorError} token={token} />}
     {stock && <StockModal onCancel={() => setStock(null)} onSave={addStock} busy={busy} />}
   </>
 }
