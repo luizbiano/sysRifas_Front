@@ -3,7 +3,7 @@ import {
   ArrowDownToLine, ArrowRight, Boxes, Check, ChevronDown, ChevronLeft,
   ChevronRight, CircleAlert, CircleCheck, Database, Gift, Home, Layers3, LockKeyhole,
   LogOut, Menu, Package, Pencil, Plus, RefreshCcw, Search, ShieldCheck, Ticket,
-  Trash2, UserRound, Users, WalletCards, X
+  Trash2, UserRound, Users, WalletCards, X, Sun, Moon
 } from 'lucide-react'
 import { api, catalogApi, type Page, type RecordRow, type Session } from './api/client'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
@@ -20,7 +20,20 @@ const displayDate = (v: unknown) => {
 const shortId = (id: string) => id.length > 16 ? id.slice(0, 8) + '…' + id.slice(-4) : id
 const detailMessage = (e: unknown) => e instanceof Error ? e.message : 'Ocorreu um erro inesperado.'
 
-function Login({ onLogin }: { onLogin: (token: string, me: Session) => void }) {
+type ThemeMode = 'day' | 'night'
+
+function ThemeToggle({ theme, onChange }: { theme: ThemeMode; onChange: (theme: ThemeMode) => void }) {
+  return <div className="arena-theme-toggle" role="group" aria-label="Tema de aparência">
+    <button type="button" aria-pressed={theme === 'day'} className={theme === 'day' ? 'selected' : ''} onClick={() => onChange('day')} title="Tema dia, fundo branco">
+      <Sun size={15} /> <span>Dia</span>
+    </button>
+    <button type="button" aria-pressed={theme === 'night'} className={theme === 'night' ? 'selected' : ''} onClick={() => onChange('night')} title="Tema noite, fundo preto">
+      <Moon size={15} /> <span>Noite</span>
+    </button>
+  </div>
+}
+
+function Login({ onLogin, theme, setTheme }: { onLogin: (token: string, me: Session) => void; theme: ThemeMode; setTheme: (theme: ThemeMode) => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -52,6 +65,7 @@ function Login({ onLogin }: { onLogin: (token: string, me: Session) => void }) {
       </div>
     </div>
     <div className="login-form-area">
+      <div className="login-mode"><ThemeToggle theme={theme} onChange={setTheme} /></div>
       <div className="login-box">
         <div className="brand-inline"><span className="brand-icon"><Ticket size={21} /></span><span>sys<span className="brand-accent">Rifas</span></span></div>
         <span className="eyebrow">BEM-VINDO DE VOLTA</span>
@@ -69,7 +83,7 @@ function Login({ onLogin }: { onLogin: (token: string, me: Session) => void }) {
   </div>
 }
 
-function ChangePassword({ token, onDone, onLogout }: { token: string; onDone: (me: Session) => void; onLogout: () => void }) {
+function ChangePassword({ token, onDone, onLogout, theme, setTheme }: { token: string; onDone: (me: Session) => void; onLogout: () => void; theme: ThemeMode; setTheme: (theme: ThemeMode) => void }) {
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -85,7 +99,7 @@ function ChangePassword({ token, onDone, onLogout }: { token: string; onDone: (m
     } catch (err) { setError(detailMessage(err)) }
     finally { setBusy(false) }
   }
-  return <div className="auth-gate"><div className="gate-card">
+  return <div className="auth-gate"><div className="gate-theme"><ThemeToggle theme={theme} onChange={setTheme} /></div><div className="gate-card">
     <LockKeyhole size={32} color="#2270b8" />
     <h2>Atualização obrigatória de senha</h2>
     <p className="muted">Antes de continuar, defina uma nova senha para sua conta.</p>
@@ -332,6 +346,15 @@ function RecordTable({ entity, token, isAdmin }: { entity: EntityDefinition; tok
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try { return window.localStorage.getItem('sysrifas-theme') === 'day' ? 'day' : 'night' }
+    catch { return 'night' }
+  })
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light'
+    try { window.localStorage.setItem('sysrifas-theme', theme) } catch { /* armazenamento pode estar indisponível */ }
+  }, [theme])
   const [token, setToken] = useState<string | null>(null)
   const [me, setMe] = useState<Session | null>(null)
   const [screen, setScreen] = useState<Screen>('home')
@@ -348,13 +371,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onEscape)
   }, [])
 
-  if (!token || !me) return <Login onLogin={(access, user) => { setToken(access); setMe(user) }} />
-  if (me.must_change_password) return <ChangePassword token={token} onDone={setMe} onLogout={logout} />
+  if (!token || !me) return <Login theme={theme} setTheme={setTheme} onLogin={(access, user) => { setToken(access); setMe(user) }} />
+  if (me.must_change_password) return <ChangePassword theme={theme} setTheme={setTheme} token={token} onDone={setMe} onLogout={logout} />
   return <div className="app-shell">
     <div className="brand-strip" />
     <Sidebar screen={selected} onScreen={setScreen} me={me} expanded={expanded} setExpanded={setExpanded} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} onLogout={logout} />
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : entities[selected].title}</strong></div></div><div className="topbar-right"><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : entities[selected].title}</strong></div></div><div className="topbar-right"><ThemeToggle theme={theme} onChange={setTheme} /><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
       {selected === 'home' ? <HomePage me={me} onScreen={setScreen} /> : <RecordTable key={selected} token={token} entity={entities[selected]} isAdmin={isAdmin} />}
     </main>
   </div>
