@@ -26,7 +26,7 @@
 | RF-10 | Vendedor pesquisa Comprador cadastrado e confirma recebimento | Bilhetes tornam-se VENDIDOS com comprador, vendedor e data/hora auditáveis | Aprovado — usuário confirmou venda manual de bilhete reservado com recebimento confirmado |
 | RF-11 | Tentar vender número já vendido ou reservado por outro comprador | HTTP 409 | Aprovado — usuário confirmou bloqueio de venda duplicada |
 | RF-12 | Alterar preço após primeira venda | Bloqueado (409) | Aprovado — usuário confirmou bloqueio de alteração do preço após primeira venda |
-| RF-13 | Verificar indicadores: total, disponíveis, reservados, vendidos, arrecadação | Contagens corretas, somente vendas confirmadas geram arrecadação | Pendente |
+| RF-13 | Verificar indicadores: total, disponíveis, reservados, vendidos, arrecadação | Contagens corretas, somente vendas confirmadas geram arrecadação | Aprovado — usuário confirmou indicadores de total, disponibilidade, reservas, vendas e arrecadação |
 | RF-14 | Vender todos os números | Status ENCERRADA; não permite novas reservas ou vendas | Pendente |
 | RF-15 | Vencer prazo e tentar reservar/vender | Bloqueio de novas transações (409) | Pendente |
 | RF-16 | Prorrogar prazo como Vendedor responsável | Data futura aceita, vendas reabertas, motivo e responsável auditados | Pendente |
