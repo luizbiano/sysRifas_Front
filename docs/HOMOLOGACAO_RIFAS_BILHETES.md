@@ -27,7 +27,7 @@
 | RF-11 | Tentar vender número já vendido ou reservado por outro comprador | HTTP 409 | Aprovado — usuário confirmou bloqueio de venda duplicada |
 | RF-12 | Alterar preço após primeira venda | Bloqueado (409) | Aprovado — usuário confirmou bloqueio de alteração do preço após primeira venda |
 | RF-13 | Verificar indicadores: total, disponíveis, reservados, vendidos, arrecadação | Contagens corretas, somente vendas confirmadas geram arrecadação | Aprovado — usuário confirmou indicadores de total, disponibilidade, reservas, vendas e arrecadação |
-| RF-14 | Vender todos os números | Status ENCERRADA; não permite novas reservas ou vendas | Pendente |
+| RF-14 | Vender todos os números | Status ENCERRADA; não permite novas reservas ou vendas | Aprovado — usuário confirmou encerramento automático após venda de todos os bilhetes |
 | RF-15 | Vencer prazo e tentar reservar/vender | Bloqueio de novas transações (409) | Pendente |
 | RF-16 | Prorrogar prazo como Vendedor responsável | Data futura aceita, vendas reabertas, motivo e responsável auditados | Pendente |
 | RF-17 | Tentar prorrogar Rifa de outro Vendedor | Não permite acesso (404) | Pendente |
