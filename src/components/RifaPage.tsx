@@ -268,6 +268,16 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
       {selected && <section className="data-card rifa-detail">
         <div className="card-tricolor" />
         <div className="rifa-detail-head"><div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
+        {selected.id_extracao && <div className="rifa-ticket-help">
+          <h3>Extração e premiações</h3>
+          <p>Extração vinculada: {selected.id_extracao} · {selected.quantidade_premiacoes} posição(ões) premiada(s)</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            {posicoesSelecionadas.map(p => <span key={p.posicao} className="status-chip pending">
+              {p.posicao}ª posição · {prizes.find(prize => prize.id === p.id_premio)?.titulo || p.id_premio.slice(0, 8)}
+              {p.quantidade_reservada ? ' · reservado' : ' · aguardando publicação'}
+            </span>)}
+          </div>
+        </div>}
         {manage && <div className="rifa-toolbar">
           <button className="btn secondary" onClick={() => openEdit(selected)} disabled={busy}>Editar</button>
           {selected.status === 'RASCUNHO' && <button className="btn primary" disabled={busy} onClick={() => {
