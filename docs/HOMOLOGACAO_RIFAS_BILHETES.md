@@ -22,7 +22,7 @@
 | RF-06 | Escolher vários números na grade e reservar como Comprador | Reserva atômica, duração configurável (15m padrão) | Aprovado — reserva 50be9419 confirmada, com expiração em 03/12/2026 às 16:01:51; quantidade de bilhetes não explicitada na mensagem |
 | RF-07 | Dois Compradores tentam reservar o mesmo número | Somente um consegue; outro recebe 409, sem venda dupla | Aprovado — usuário confirmou bloqueio de reserva concorrente |
 | RF-08 | Reservar lote contendo número já reservado | O lote inteiro falha, não reserva os demais números | Aprovado — HTTP 409 confirmado e bilhete disponível permaneceu livre, conforme usuário |
-| RF-09 | Expirar ou cancelar reserva e atualizar grade | Números voltam a DISPONIVEL; histórico permanece | Parcial — expiração e retorno a DISPONIVEL confirmados pelo usuário; pendente nova reserva e conferência de histórico |
+| RF-09 | Expirar ou cancelar reserva e atualizar grade | Números voltam a DISPONIVEL; histórico permanece | Parcial — expiração e nova reserva dos mesmos bilhetes confirmadas; falta conferir persistência do histórico anterior |
 | RF-10 | Vendedor pesquisa Comprador cadastrado e confirma recebimento | Bilhetes tornam-se VENDIDOS com comprador, vendedor e data/hora auditáveis | Aprovado — usuário confirmou venda manual de bilhete reservado com recebimento confirmado |
 | RF-11 | Tentar vender número já vendido ou reservado por outro comprador | HTTP 409 | Pendente |
 | RF-12 | Alterar preço após primeira venda | Bloqueado (409) | Pendente |
