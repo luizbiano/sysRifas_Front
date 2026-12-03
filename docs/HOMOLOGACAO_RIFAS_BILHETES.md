@@ -21,7 +21,7 @@
 | RF-05 | Alterar preço após publicar, antes da primeira venda | Permitido | Aprovado — PUT HTTP 200; preço atualizado para R$ 1,00, sem primeira venda registrada |
 | RF-06 | Escolher vários números na grade e reservar como Comprador | Reserva atômica, duração configurável (15m padrão) | Aprovado — reserva 50be9419 confirmada, com expiração em 03/12/2026 às 16:01:51; quantidade de bilhetes não explicitada na mensagem |
 | RF-07 | Dois Compradores tentam reservar o mesmo número | Somente um consegue; outro recebe 409, sem venda dupla | Aprovado — usuário confirmou bloqueio de reserva concorrente |
-| RF-08 | Reservar lote contendo número já reservado | O lote inteiro falha, não reserva os demais números | Pendente |
+| RF-08 | Reservar lote contendo número já reservado | O lote inteiro falha, não reserva os demais números | Parcial — HTTP 409 confirmado; falta verificar que o número disponível permaneceu DISPONIVEL |
 | RF-09 | Expirar ou cancelar reserva e atualizar grade | Números voltam a DISPONIVEL; histórico permanece | Pendente |
 | RF-10 | Vendedor pesquisa Comprador cadastrado e confirma recebimento | Bilhetes tornam-se VENDIDOS com comprador, vendedor e data/hora auditáveis | Pendente |
 | RF-11 | Tentar vender número já vendido ou reservado por outro comprador | HTTP 409 | Pendente |
