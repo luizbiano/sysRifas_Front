@@ -83,6 +83,15 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   }, [token, selected, ticketOffset, revision])
 
   useEffect(() => {
+    if (!selected?.id || revision === 0) return
+    let alive = true
+    api<Rifa>(`/rifa/${selected.id}`, token)
+      .then(data => { if (alive) setSelected(data) })
+      .catch(() => { if (alive) { setSelected(null); setChosen([]) } })
+    return () => { alive = false }
+  }, [revision, token, selected?.id])
+
+  useEffect(() => {
     if (!manage || !editor) return
     api<Page<Premio>>('/premio/page?offset=0&limit=100', token)
       .then(result => setPrizes(result.data))
@@ -112,6 +121,8 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   }
 
   const openCreate = () => {
+    setSelected(null)
+    setChosen([])
     setForm({ titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100', valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15' })
     setEditor('new')
   }
@@ -238,7 +249,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
           {stats?.prazo_vencido && <div className="alert error"><Clock size={18} /> Prazo vencido: novas reservas e vendas bloqueadas. O Vendedor ou Admin pode prorrogar.</div>}
           <div className="rifa-ticket-help"><h3>Selecione seus números</h3><p>Os números verdes estão disponíveis. Os amarelos estão reservados e os cinzas vendidos.</p></div>
           <div className="rifa-ticket-grid">
-            {tickets?.data.map(ticket => <button key={ticket.numero} disabled={!canSell || ticket.status !== 'DISPONIVEL' || busy} aria-pressed={chosen.includes(ticket.numero)}
+            {tickets?.data.map(ticket => <button key={ticket.numero} disabled={!canSell || (ticket.status !== 'DISPONIVEL' && !(manage && ticket.status === 'RESERVADO')) || busy} aria-pressed={chosen.includes(ticket.numero)}
               className={`rifa-ticket ${ticket.status.toLowerCase()} ${chosen.includes(ticket.numero) ? 'chosen' : ''}`}
               title={`Número ${ticket.numero}: ${ticket.status.toLowerCase()}`}
               onClick={() => toggle(ticket.numero)}>{String(ticket.numero).padStart(3, '0')}</button>)}
