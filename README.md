@@ -44,8 +44,8 @@ O token e mantido apenas na memoria do navegador, sem localStorage. Um refresh e
 - Home aguardando definicao de indicadores.
 - CRUDs Perfil e Usuario seguem as restricoes das APIs atuais; alguns perfis do sistema sao reservados.
 - A lupa do Premio exige vendedor valido para busca administrativa e bloqueia quantidade superior ao saldo mostrado, sem substituir a validacao transacional da API.
-- O modulo Rifa/Bilhete e sua visao de comprador serao implementados em outro bloco.
-- Testes E2E e homologacao no navegador ainda pendentes.
+- Rifas e Bilhetes implementados na branch feature/rifas-bilhetes; gateway de pagamento e Resultado continuam fora do escopo.
+- Homologacao da nova etapa em Rifas e Bilhetes pendente: consulte docs/HOMOLOGACAO_RIFAS_BILHETES.md.
 
 
 ### Carga massiva Excel (Bloco 03)
@@ -74,3 +74,21 @@ O progresso de homologacao esta em `docs/HOMOLOGACAO_BLOCO_03.md`.
 - Admin informa `id_vendedor` antes de abrir a lupa; Vendedor pesquisa apenas seus produtos.
 - Ao trocar de vendedor, a seleção anterior é limpa. Quantidade superior ao saldo mostrado é bloqueada no frontend; transação no backend permanece a garantia contra concorrência.
 - Homologação da lupa ainda pendente; não marca novos testes aprovados no checklist.
+
+## Rifas e Bilhetes — branch feature/rifas-bilhetes
+
+Navegação **Rifas e bilhetes** para Admin, Vendedor e Comprador. Vendedor/Admin cria rascunho, vincula Premio disponível, publica campanha, edita parâmetros permitidos, prorroga prazo e confirma venda manual para Comprador selecionado. Comprador vê campanhas e seleciona/tem reserva em lote de números. O backend garante atomicidade, expiração e autorização; a interface apenas apresenta estados. **Resultado e pagamento online não existem nesta versão.**
+
+### Atualização local
+
+```powershell
+git fetch origin
+git switch feature/rifas-bilhetes
+git pull --ff-only
+npm install
+npm run dev
+```
+
+Se a branch não existir localmente, use `git switch --track origin/feature/rifas-bilhetes`. Requer backend na branch homônima com Alembic `0005_rifas_bilhetes` aplicada. Acesse `http://localhost:5173`.
+
+**Roteiro completo de homologação:** [docs/HOMOLOGACAO_RIFAS_BILHETES.md](docs/HOMOLOGACAO_RIFAS_BILHETES.md).
