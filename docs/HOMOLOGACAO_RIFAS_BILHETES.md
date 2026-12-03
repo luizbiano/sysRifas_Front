@@ -15,7 +15,7 @@
 | ID | Teste | Resultado esperado | Situação |
 |---|---|---|---|
 | RF-01 | Criar Rifa como Vendedor | Status RASCUNHO; prêmio e vendedor corretos; código `R-...` | Aprovado — confirmado pelo usuário |
-| RF-02 | Publicar Rifa com 10 bilhetes | Gera números 1..10 sem duplicações; status ATIVA | Pendente |
+| RF-02 | Publicar Rifa com 10 bilhetes | Gera números 1..10 sem duplicações; status ATIVA | Aprovado — publicação e geração dos bilhetes confirmadas pelo usuário |
 | RF-03 | Tentar publicar novamente | HTTP 409, nenhum novo bilhete | Pendente |
 | RF-04 | Alterar quantidade após publicar | Bloqueado (409) | Pendente |
 | RF-05 | Alterar preço após publicar, antes da primeira venda | Permitido | Pendente |
