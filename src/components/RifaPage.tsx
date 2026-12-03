@@ -78,14 +78,15 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   }, [token, offset, revision])
 
   useEffect(() => {
-    if (!selected) { setTickets(null); setStats(null); return }
+    if (!selected) { setTickets(null); setStats(null); setPosicoesSelecionadas([]); return }
     let alive = true
     const base = `/rifa/${encodeURIComponent(selected.id)}`
     Promise.all([
       api<Page<Bilhete>>(`${base}/bilhetes?offset=${ticketOffset}&limit=100`, token),
-      api<Indicadores>(`${base}/indicadores`, token)
-    ]).then(([ticketPage, summary]) => {
-      if (alive) { setTickets(ticketPage); setStats(summary) }
+      api<Indicadores>(`${base}/indicadores`, token),
+      api<PosicaoPremio[]>(`${base}/premiacoes`, token)
+    ]).then(([ticketPage, summary, awards]) => {
+      if (alive) { setTickets(ticketPage); setStats(summary); setPosicoesSelecionadas(awards) }
     }).catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
     return () => { alive = false }
   }, [token, selected, ticketOffset, revision])
