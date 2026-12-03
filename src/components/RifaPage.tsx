@@ -1,0 +1,292 @@
+import { useEffect, useMemo, useState } from 'react'
+import { api, type Page, type Session } from '../api/client'
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Gift, Plus, RefreshCcw, Ticket, Trash2 } from 'lucide-react'
+
+type Rifa = {
+  id: string; codigo: string; id_vendedor: string; id_premio: string
+  titulo: string; descricao: string | null; quantidade_bilhetes: number
+  valor_bilhete: number | string; status: string; data_encerramento: string | null
+  data_inicio: string | null; primeira_venda_em: string | null; reserva_minutos: number
+}
+type Premio = { id: string; id_vendedor: string; titulo: string; status: string }
+type Bilhete = { numero: number; status: 'DISPONIVEL' | 'RESERVADO' | 'VENDIDO' }
+type Indicadores = {
+  quantidade_total: number; disponiveis: number; reservados: number
+  vendidos: number; arrecadacao_confirmada: number | string; prazo_vencido: boolean
+}
+type Comprador = { id: string; nome: string; email: string }
+type Notice = { error: boolean; text: string } | null
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'
+}
+const money = (value: number | string) => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const showDate = (value: string | null) => value ? new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleString('pt-BR') : 'Não definida'
+const asLocal = (value: string | null) => {
+  if (!value) return ''
+  const date = new Date(value.endsWith('Z') ? value : value + 'Z')
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+const utc = (value: string) => value ? new Date(value).toISOString() : null
+
+export default function RifaPage({ token, me }: { token: string; me: Session }) {
+  const admin = me.id_perfil === '001'
+  const seller = me.id_perfil === '002'
+  const manage = admin || seller
+  const [list, setList] = useState<Page<Rifa> | null>(null)
+  const [offset, setOffset] = useState(0)
+  const [selected, setSelected] = useState<Rifa | null>(null)
+  const [tickets, setTickets] = useState<Page<Bilhete> | null>(null)
+  const [ticketOffset, setTicketOffset] = useState(0)
+  const [stats, setStats] = useState<Indicadores | null>(null)
+  const [chosen, setChosen] = useState<number[]>([])
+  const [notice, setNotice] = useState<Notice>(null)
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [editor, setEditor] = useState<'new' | 'edit' | 'extend' | null>(null)
+  const [prizes, setPrizes] = useState<Premio[]>([])
+  const [form, setForm] = useState({
+    titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100',
+    valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15'
+  })
+  const [buyerSearch, setBuyerSearch] = useState('')
+  const [buyers, setBuyers] = useState<Comprador[]>([])
+  const [buyerId, setBuyerId] = useState('')
+  const [reserveMessage, setReserveMessage] = useState('')
+  const [extendDate, setExtendDate] = useState('')
+  const [extendReason, setExtendReason] = useState('')
+  const selectedPrize = prizes.find(p => p.id === form.id_premio)
+  const canChangePrice = !selected?.primeira_venda_em
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    api<Page<Rifa>>(`/rifa/page?offset=${offset}&limit=50`, token)
+      .then(data => { if (alive) setList(data) })
+      .catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [token, offset, revision])
+
+  useEffect(() => {
+    if (!selected) { setTickets(null); setStats(null); return }
+    let alive = true
+    const base = `/rifa/${encodeURIComponent(selected.id)}`
+    Promise.all([
+      api<Page<Bilhete>>(`${base}/bilhetes?offset=${ticketOffset}&limit=100`, token),
+      api<Indicadores>(`${base}/indicadores`, token)
+    ]).then(([ticketPage, summary]) => {
+      if (alive) { setTickets(ticketPage); setStats(summary) }
+    }).catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+    return () => { alive = false }
+  }, [token, selected, ticketOffset, revision])
+
+  useEffect(() => {
+    if (!selected?.id || revision === 0) return
+    let alive = true
+    api<Rifa>(`/rifa/${selected.id}`, token)
+      .then(data => { if (alive) setSelected(data) })
+      .catch(() => { if (alive) { setSelected(null); setChosen([]) } })
+    return () => { alive = false }
+  }, [revision, token, selected?.id])
+
+  useEffect(() => {
+    if (!manage || !editor) return
+    api<Page<Premio>>('/premio/page?offset=0&limit=100', token)
+      .then(result => setPrizes(result.data))
+      .catch(e => setNotice({ error: true, text: errorText(e) }))
+  }, [token, manage, editor])
+
+  useEffect(() => {
+    if (!manage || buyerSearch.trim().length < 2) { setBuyers([]); return }
+    let alive = true
+    api<Comprador[]>(`/rifa/compradores?search=${encodeURIComponent(buyerSearch.trim())}`, token)
+      .then(result => { if (alive) setBuyers(result) })
+      .catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+    return () => { alive = false }
+  }, [token, manage, buyerSearch])
+
+  const reload = () => setRevision(v => v + 1)
+  const action = async <T,>(request: () => Promise<T>, text: string, after?: (result: T) => void) => {
+    setBusy(true); setNotice(null)
+    try {
+      const result = await request()
+      setNotice({ error: false, text })
+      after?.(result)
+      reload()
+    } catch (e) {
+      setNotice({ error: true, text: errorText(e) })
+    } finally { setBusy(false) }
+  }
+
+  const openCreate = () => {
+    setSelected(null)
+    setChosen([])
+    setForm({ titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100', valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15' })
+    setEditor('new')
+  }
+  const openEdit = (rifa: Rifa) => {
+    setSelected(rifa)
+    setForm({
+      titulo: rifa.titulo, descricao: rifa.descricao || '', id_premio: rifa.id_premio,
+      quantidade_bilhetes: String(rifa.quantidade_bilhetes), valor_bilhete: String(rifa.valor_bilhete),
+      data_encerramento: asLocal(rifa.data_encerramento), reserva_minutos: String(rifa.reserva_minutos)
+    })
+    setEditor('edit')
+  }
+
+  const save = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (editor === 'new') {
+      if (!selectedPrize) { setNotice({ error: true, text: 'Selecione um prêmio disponível.' }); return }
+      const body = {
+        titulo: form.titulo, descricao: form.descricao || null, id_premio: form.id_premio,
+        ...(admin ? { id_vendedor: selectedPrize.id_vendedor } : {}),
+        quantidade_bilhetes: Number(form.quantidade_bilhetes), valor_bilhete: Number(form.valor_bilhete),
+        data_encerramento: utc(form.data_encerramento), reserva_minutos: Number(form.reserva_minutos)
+      }
+      void action(() => api<Rifa>('/rifa/', token, { method: 'POST', body: JSON.stringify(body) }), 'Rifa criada em rascunho.', () => setEditor(null))
+    } else if (editor === 'edit' && selected) {
+      const body = {
+        titulo: form.titulo, descricao: form.descricao,
+        ...(selected.status === 'RASCUNHO' ? {
+          quantidade_bilhetes: Number(form.quantidade_bilhetes), data_encerramento: utc(form.data_encerramento),
+          reserva_minutos: Number(form.reserva_minutos)
+        } : {}),
+        ...(canChangePrice ? { valor_bilhete: Number(form.valor_bilhete) } : {})
+      }
+      void action(() => api<Rifa>(`/rifa/${selected.id}`, token, { method: 'PUT', body: JSON.stringify(body) }), 'Rifa atualizada.', result => { setSelected(result); setEditor(null) })
+    }
+  }
+
+  const doReserve = () => {
+    if (!selected || chosen.length === 0) return
+    void action(
+      () => api<{ id: string; expira_em: string }>(`/rifa/${selected.id}/bilhetes/reservar`, token, {
+        method: 'POST', body: JSON.stringify({ numeros: [...chosen].sort((a, b) => a - b) })
+      }),
+      'Bilhetes reservados.',
+      result => {
+        setReserveMessage(`Reserva ${result.id.slice(0, 8)} confirmada até ${showDate(result.expira_em)}. O pagamento online ainda não está disponível; procure o vendedor para confirmar a venda.`)
+        setChosen([])
+      }
+    )
+  }
+  const doSell = () => {
+    if (!selected || chosen.length === 0 || !buyerId) return
+    if (!window.confirm('Confirma que recebeu o pagamento destes bilhetes?')) return
+    void action(
+      () => api(`/rifa/${selected.id}/bilhetes/venda-manual`, token, {
+        method: 'POST', body: JSON.stringify({ numeros: chosen, id_comprador: buyerId, recebimento_confirmado: true })
+      }),
+      'Venda registrada com recebimento confirmado.',
+      () => { setChosen([]); setBuyerSearch(''); setBuyerId(''); setReserveMessage('') }
+    )
+  }
+
+  const canSell = selected?.status === 'ATIVA' && !stats?.prazo_vencido
+  const totalChosen = useMemo(() => chosen.length * Number(selected?.valor_bilhete || 0), [chosen.length, selected?.valor_bilhete])
+  const toggle = (n: number) => setChosen(current => current.includes(n) ? current.filter(x => x !== n) : [...current, n])
+  const selectedLabel = manage ? 'Gerenciar rifas' : 'Rifas disponíveis'
+
+  return <>
+    <div className="page-hero compact"><div><span className="eyebrow light">CAMPANHAS / BILHETES</span><h1>{selectedLabel}</h1><p>Criação, prorrogação, reservas e vendas com controle de disponibilidade.</p></div><span className="hero-outline-icon"><Ticket size={32} /></span></div>
+    <div className="work-content rifas-work">
+      <div className="content-bar"><div><span className="eyebrow">CAMPANHAS</span><h2>{selected ? selected.codigo : 'Rifas cadastradas'} <span className="counter">{list?.total ?? 0}</span></h2></div><div className="content-actions">
+        {selected && <button className="btn secondary" onClick={() => { setSelected(null); setChosen([]); setReserveMessage('') }}>Voltar à lista</button>}
+        <button className="btn secondary" disabled={busy || loading} onClick={reload}><RefreshCcw size={16} /> Atualizar</button>
+        {manage && <button className="btn primary" onClick={openCreate}><Plus size={16} /> Nova rifa</button>}
+      </div></div>
+      {notice && <div role="alert" className={`alert ${notice.error ? 'error' : 'success'}`}><span>{notice.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}</span>{notice.text}</div>}
+      {!selected && <section className="data-card">
+        <div className="card-tricolor" />
+        <div className="rifa-list">
+          {list?.data.map(rifa => <article className="rifa-card" key={rifa.id}>
+            <div className="rifa-card-head"><span className="rifa-code">{rifa.codigo}</span><span className={`status-chip ${rifa.status === 'ATIVA' ? 'available' : 'pending'}`}>{rifa.status}</span></div>
+            <h3>{rifa.titulo}</h3>
+            <p className="muted">{rifa.descricao || 'Sem descrição'}</p>
+            <div className="rifa-meta"><span><Ticket size={15} /> {rifa.quantidade_bilhetes} números</span><strong>{money(rifa.valor_bilhete)} / bilhete</strong></div>
+            <p className="muted"><Clock size={14} /> Encerramento: {showDate(rifa.data_encerramento)}</p>
+            <div className="rifa-card-actions">
+              <button className="btn primary" onClick={() => { setSelected(rifa); setChosen([]); setTicketOffset(0); setReserveMessage('') }}>Ver bilhetes</button>
+              {manage && <button className="btn secondary" onClick={() => openEdit(rifa)}>Editar</button>}
+            </div>
+          </article>)}
+          {!loading && !list?.data.length && <div className="rifa-empty"><Ticket size={28} /><p>Nenhuma rifa encontrada.</p></div>}
+        </div>
+        <div className="table-footer"><span>{list?.total ?? 0} rifas</span><div className="pagination">
+          <button aria-label="Página anterior" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 50))}><ChevronLeft size={18} /></button>
+          <span>Página {Math.floor(offset / 50) + 1}</span>
+          <button aria-label="Próxima página" disabled={offset + 50 >= (list?.total ?? 0)} onClick={() => setOffset(offset + 50)}><ChevronRight size={18} /></button>
+        </div></div>
+      </section>}
+      {selected && <section className="data-card rifa-detail">
+        <div className="card-tricolor" />
+        <div className="rifa-detail-head"><div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
+        {manage && <div className="rifa-toolbar">
+          <button className="btn secondary" onClick={() => openEdit(selected)} disabled={busy}>Editar</button>
+          {selected.status === 'RASCUNHO' && <button className="btn primary" disabled={busy} onClick={() => {
+            if (window.confirm('Publicar esta rifa e gerar todos os bilhetes?')) void action(
+              () => api<Rifa>(`/rifa/${selected.id}/publicar`, token, { method: 'POST' }),
+              'Rifa publicada: bilhetes gerados.', result => { setSelected(result); setChosen([]) })
+          }}>Publicar rifa</button>}
+          {selected.status === 'ATIVA' && <button className="btn secondary" onClick={() => { setExtendDate(''); setExtendReason(''); setEditor('extend') }}>Prorrogar prazo</button>}
+          {(selected.status === 'RASCUNHO' || selected.status === 'ATIVA') && <button className="btn secondary" disabled={busy || (Boolean(selected.primeira_venda_em) && !admin)} onClick={() => {
+            if (window.confirm('Excluir logicamente esta rifa?')) void action(
+              () => api<void>(`/rifa/${selected.id}`, token, { method: 'DELETE' }),
+              'Rifa excluída.', () => { setSelected(null); setChosen([]) })
+          }}><Trash2 size={16} /> Excluir</button>}
+        </div>}
+        {selected.status !== 'RASCUNHO' && <>
+          {stats && <div className="rifa-stats">
+            <div><strong>{stats.quantidade_total}</strong><small>Total</small></div>
+            <div><strong>{stats.disponiveis}</strong><small>Disponíveis</small></div>
+            <div><strong>{stats.reservados}</strong><small>Reservados</small></div>
+            <div><strong>{stats.vendidos}</strong><small>Vendidos</small></div>
+            <div><strong>{money(stats.arrecadacao_confirmada)}</strong><small>Vendas registradas</small></div>
+          </div>}
+          {stats?.prazo_vencido && <div className="alert error"><Clock size={18} /> Prazo vencido: novas reservas e vendas bloqueadas. O Vendedor ou Admin pode prorrogar.</div>}
+          <div className="rifa-ticket-help"><h3>Selecione seus números</h3><p>Os números verdes estão disponíveis. Os amarelos estão reservados e os cinzas vendidos.</p></div>
+          <div className="rifa-ticket-grid">
+            {tickets?.data.map(ticket => <button key={ticket.numero} disabled={!canSell || (ticket.status !== 'DISPONIVEL' && !(manage && ticket.status === 'RESERVADO')) || busy} aria-pressed={chosen.includes(ticket.numero)}
+              className={`rifa-ticket ${ticket.status.toLowerCase()} ${chosen.includes(ticket.numero) ? 'chosen' : ''}`}
+              title={`Número ${ticket.numero}: ${ticket.status.toLowerCase()}`}
+              onClick={() => toggle(ticket.numero)}>{String(ticket.numero).padStart(3, '0')}</button>)}
+          </div>
+          <div className="rifa-ticket-legend"><span>● Disponível</span><span>● Selecionado</span><span>● Reservado</span><span>● Vendido</span></div>
+          <div className="table-footer"><span>{tickets?.total ?? 0} bilhetes · Página {Math.floor(ticketOffset / 100) + 1}</span><div className="pagination">
+            <button disabled={!ticketOffset} onClick={() => setTicketOffset(Math.max(0, ticketOffset - 100))}><ChevronLeft size={18} /></button>
+            <button disabled={ticketOffset + 100 >= (tickets?.total ?? 0)} onClick={() => setTicketOffset(ticketOffset + 100)}><ChevronRight size={18} /></button>
+          </div></div>
+          {reserveMessage && <div role="status" className="alert success"><CircleCheck size={18} />{reserveMessage}</div>}
+          <div className="rifa-purchase-bar"><div><strong>{chosen.length} selecionado(s)</strong><p>{money(totalChosen)} no total</p></div>
+            {!manage ? <button className="btn primary" disabled={!canSell || chosen.length === 0 || busy} onClick={doReserve}>Reservar bilhetes</button> :
+            <div className="rifa-sale-form"><label>Buscar comprador cadastrado<input value={buyerSearch} onChange={e => { setBuyerSearch(e.target.value); setBuyerId('') }} placeholder="Nome ou e-mail (mín. 2 caracteres)" /></label>
+              {buyers.length > 0 && <select value={buyerId} aria-label="Comprador para venda manual" onChange={e => setBuyerId(e.target.value)}><option value="">Selecione o comprador</option>{buyers.map(b => <option key={b.id} value={b.id}>{b.nome} · {b.email}</option>)}</select>}
+              <button className="btn primary" disabled={!canSell || chosen.length === 0 || !buyerId || busy} onClick={doSell}>Confirmar recebimento e vender</button></div>}
+          </div>
+        </>}
+        {selected.status === 'RASCUNHO' && <div className="rifa-empty"><Gift size={28} /><p>Publique a rifa para gerar automaticamente os bilhetes numerados.</p></div>}
+      </section>}
+      {editor && <div className="modal-backdrop"><section className="editor-modal rifa-modal" role="dialog" aria-modal="true">
+        <div className="modal-head"><h2>{editor === 'new' ? 'Nova rifa' : editor === 'edit' ? 'Editar rifa' : 'Prorrogar prazo'}</h2><button className="close-button" onClick={() => setEditor(null)} aria-label="Fechar">×</button></div>
+        {editor === 'extend' && selected ? <form onSubmit={e => {
+          e.preventDefault()
+          void action(
+            () => api<Rifa>(`/rifa/${selected.id}/prorrogar`, token, { method: 'POST', body: JSON.stringify({ nova_data_encerramento: utc(extendDate), motivo: extendReason || null }) }),
+            'Prazo prorrogado com auditoria.', result => { setSelected(result); setEditor(null) })
+        }}><div className="form-grid"><label className="form-field">Nova data de encerramento<input required type="datetime-local" value={extendDate} onChange={e => setExtendDate(e.target.value)} /></label><label className="form-field">Motivo<input value={extendReason} onChange={e => setExtendReason(e.target.value)} /></label></div><div className="modal-footer"><button type="button" className="btn secondary" onClick={() => setEditor(null)}>Cancelar</button><button className="btn primary" disabled={busy}>Prorrogar</button></div></form> :
+        <form onSubmit={save}><div className="form-grid">
+          <label className="form-field">Título<input required minLength={2} maxLength={120} value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} /></label>
+          {editor === 'new' && <label className="form-field">Prêmio disponível<select value={form.id_premio} required onChange={e => setForm({ ...form, id_premio: e.target.value })}><option value="">Selecione</option>{prizes.filter(p => p.status === 'DISPONIVEL').map(p => <option value={p.id} key={p.id}>{p.titulo} · vendedor {p.id_vendedor}</option>)}</select></label>}
+          <label className="form-field">Quantidade de bilhetes<input type="number" required min={1} max={100000} disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.quantidade_bilhetes} onChange={e => setForm({ ...form, quantidade_bilhetes: e.target.value })} /></label>
+          <label className="form-field">Valor por bilhete (R$)<input type="number" step=".01" min=".01" required disabled={!canChangePrice && editor === 'edit'} value={form.valor_bilhete} onChange={e => setForm({ ...form, valor_bilhete: e.target.value })} /></label>
+          <label className="form-field">Data de encerramento<input type="datetime-local" required disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.data_encerramento} onChange={e => setForm({ ...form, data_encerramento: e.target.value })} /></label>
+          <label className="form-field">Reserva (minutos)<input type="number" min="1" max="1440" required disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.reserva_minutos} onChange={e => setForm({ ...form, reserva_minutos: e.target.value })} /></label>
+          <label className="form-field wide">Descrição<textarea rows={3} value={form.descricao} onChange={e => setForm({ ...form, descricao: e.target.value })} /></label>
+        </div><div className="modal-footer"><button className="btn secondary" type="button" onClick={() => setEditor(null)}>Cancelar</button><button className="btn primary" disabled={busy}>Salvar rifa</button></div></form>}
+      </section></div>}
+    </div>
+  </>
+}

@@ -7,10 +7,11 @@ import {
 } from 'lucide-react'
 import { api, bulkApi, catalogApi, type AvailableProduct, type Page, type RecordRow, type Session } from './api/client'
 import ProductPicker from './components/ProductPicker'
+import RifaPage from './components/RifaPage'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
 
 const PAGE_SIZE = 50
-type Screen = 'home' | EntityKey
+type Screen = 'home' | 'rifa' | EntityKey
 type Notice = { type: 'success' | 'error'; text: string } | null
 
 const displayDate = (v: unknown) => {
@@ -129,6 +130,7 @@ function Sidebar({ screen, onScreen, me, expanded, setExpanded, mobileOpen, clos
       <div className="side-label">ESPAÇO DE TRABALHO</div>
       <nav aria-label="Navegação principal">
         <button className={`side-item ${screen === 'home' ? 'active' : ''}`} onClick={() => click('home')}><Home size={18} /> Início</button>
+        <button className={`side-item ${screen === 'rifa' ? 'active' : ''}`} onClick={() => click('rifa')}><Ticket size={18} /> Rifas e bilhetes</button>
         {admin && <>
           <div className="side-label sub-label">ADMINISTRAÇÃO</div>
           <button className={`side-item ${expanded ? 'expanded' : ''}`} onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
@@ -171,7 +173,8 @@ function HomePage({ me, onScreen }: { me: Session; onScreen: (screen: Screen) =>
         {(admin || seller) && <button className="quick-card" onClick={() => onScreen('produto')}><span className="quick-icon blue"><Package size={23} /></span><strong>Produtos</strong><span>Gerencie o catálogo e as movimentações de estoque.</span><ArrowRight size={17} className="quick-arrow" /></button>}
         {(admin || seller) && <button className="quick-card" onClick={() => onScreen('premio')}><span className="quick-icon green"><Gift size={23} /></span><strong>Prêmios</strong><span>Cadastre prêmios vinculados ao saldo dos produtos.</span><ArrowRight size={17} className="quick-arrow" /></button>}
         {admin && <button className="quick-card" onClick={() => onScreen('usuario')}><span className="quick-icon amber"><Users size={23} /></span><strong>Usuários e acessos</strong><span>Valide cadastros, perfis e permissões por tela.</span><ArrowRight size={17} className="quick-arrow" /></button>}
-        {!admin && !seller && <div className="quick-card nonclick"><span className="quick-icon blue"><WalletCards size={23} /></span><strong>Seu espaço de comprador</strong><span>As rifas disponíveis aparecerão aqui na próxima fase.</span></div>}
+        {!admin && !seller && <button className="quick-card" onClick={() => onScreen('rifa')}><span className="quick-icon blue"><WalletCards size={23} /></span><strong>Rifas disponíveis</strong><span>Escolha seus números e reserve bilhetes.</span><ArrowRight size={17} className="quick-arrow" /></button>}
+        {(admin || seller) && <button className="quick-card" onClick={() => onScreen('rifa')}><span className="quick-icon green"><Ticket size={23} /></span><strong>Rifas e bilhetes</strong><span>Crie campanhas e acompanhe reservas e vendas.</span><ArrowRight size={17} className="quick-arrow" /></button>}
       </div>
       <div className="placeholder-panel"><div className="placeholder-graphic"><Layers3 size={30} /></div><div><strong>Um painel feito para sua operação</strong><p>Reservamos este espaço para os futuros indicadores, atalhos e informações do dia a dia. Nenhum dado fictício será apresentado como informação real.</p></div><span className="soon-tag">EM PLANEJAMENTO</span></div>
     </div>
@@ -442,7 +445,7 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const isAdmin = me?.id_perfil === '001'
   const isSeller = me?.id_perfil === '002'
-  const allowed = screen === 'home' || (isAdmin && entityList.some(x => x.key === screen)) || (isSeller && (screen === 'produto' || screen === 'premio'))
+  const allowed = screen === 'home' || screen === 'rifa' || (isAdmin && entityList.some(x => x.key === screen)) || (isSeller && (screen === 'produto' || screen === 'premio'))
   const selected = allowed ? screen : 'home'
   const logout = () => { setToken(null); setMe(null); setScreen('home') }
   useEffect(() => {
@@ -457,8 +460,8 @@ export default function App() {
     <div className="brand-strip" />
     <Sidebar screen={selected} onScreen={setScreen} me={me} expanded={expanded} setExpanded={setExpanded} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} onLogout={logout} />
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : entities[selected].title}</strong></div></div><div className="topbar-right"><ThemeToggle theme={theme} onChange={setTheme} /><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
-      {selected === 'home' ? <HomePage me={me} onScreen={setScreen} /> : <RecordTable key={selected} token={token} entity={entities[selected]} isAdmin={isAdmin} />}
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : selected === 'rifa' ? 'Rifas e bilhetes' : entities[selected].title}</strong></div></div><div className="topbar-right"><ThemeToggle theme={theme} onChange={setTheme} /><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
+      {selected === 'home' ? <HomePage me={me} onScreen={setScreen} /> : selected === 'rifa' ? <RifaPage token={token} me={me} /> : <RecordTable key={selected} token={token} entity={entities[selected]} isAdmin={isAdmin} />}
     </main>
   </div>
 }
