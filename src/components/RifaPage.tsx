@@ -7,8 +7,11 @@ type Rifa = {
   titulo: string; descricao: string | null; quantidade_bilhetes: number
   valor_bilhete: number | string; status: string; data_encerramento: string | null
   data_inicio: string | null; primeira_venda_em: string | null; reserva_minutos: number
+  id_extracao: string | null; quantidade_premiacoes: number
 }
-type Premio = { id: string; id_vendedor: string; titulo: string; status: string }
+type Premio = { id: string; id_vendedor: string; titulo: string; status: string; quantidade: number; quantidade_reservada_rifas: number }
+type Extracao = { id: string; modalidade: string; data_extracao: string; status: string; timezone: string }
+type PosicaoPremio = { posicao: number; id_premio: string; quantidade_reservada: number }
 type Bilhete = { numero: number; status: 'DISPONIVEL' | 'RESERVADO' | 'VENDIDO' }
 type Indicadores = {
   quantidade_total: number; disponiveis: number; reservados: number
@@ -46,9 +49,13 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [revision, setRevision] = useState(0)
   const [editor, setEditor] = useState<'new' | 'edit' | 'extend' | null>(null)
   const [prizes, setPrizes] = useState<Premio[]>([])
+  const [extracoes, setExtracoes] = useState<Extracao[]>([])
+  const [premiacaoIds, setPremiacaoIds] = useState<string[]>([""])
+  const [posicoesSelecionadas, setPosicoesSelecionadas] = useState<PosicaoPremio[]>([])
+  const [novaExtracao, setNovaExtracao] = useState({ modalidade: "PT", data: "" })
   const [form, setForm] = useState({
     titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100',
-    valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15'
+    valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15', id_extracao: '', quantidade_premiacoes: '1'
   })
   const [buyerSearch, setBuyerSearch] = useState('')
   const [buyers, setBuyers] = useState<Comprador[]>([])
@@ -56,6 +63,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [reserveMessage, setReserveMessage] = useState('')
   const [extendDate, setExtendDate] = useState('')
   const [extendReason, setExtendReason] = useState('')
+  const [extracaoBusy, setExtracaoBusy] = useState(false)
   const selectedPrize = prizes.find(p => p.id === form.id_premio)
   const canChangePrice = !selected?.primeira_venda_em
 
@@ -96,6 +104,9 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     api<Page<Premio>>('/premio/page?offset=0&limit=100', token)
       .then(result => setPrizes(result.data))
       .catch(e => setNotice({ error: true, text: errorText(e) }))
+    api<Extracao[]>('/extracao/', token)
+      .then(result => setExtracoes(result))
+      .catch(e => setNotice({ error: true, text: errorText(e) }))
   }, [token, manage, editor])
 
   useEffect(() => {
@@ -120,10 +131,29 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     } finally { setBusy(false) }
   }
 
+  const addExtracao = async () => {
+    if (!novaExtracao.data) return
+    setExtracaoBusy(true); setNotice(null)
+    try {
+      await api<Extracao>('/extracao/', token, {
+        method: 'POST', body: JSON.stringify({
+          modalidade: novaExtracao.modalidade,
+          data_extracao: new Date(novaExtracao.data).toISOString(),
+        })
+      })
+      const rows = await api<Extracao[]>('/extracao/', token)
+      setExtracoes(rows)
+      setNovaExtracao({ ...novaExtracao, data: '' })
+      setNotice({ error: false, text: 'Extração programada cadastrada.' })
+    } catch (e) { setNotice({ error: true, text: errorText(e) }) }
+    finally { setExtracaoBusy(false) }
+  }
+
   const openCreate = () => {
     setSelected(null)
     setChosen([])
-    setForm({ titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100', valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15' })
+    setForm({ titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100', valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15', id_extracao: '', quantidade_premiacoes: '1' })
+    setPremiacaoIds([''])
     setEditor('new')
   }
   const openEdit = (rifa: Rifa) => {
@@ -131,7 +161,8 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     setForm({
       titulo: rifa.titulo, descricao: rifa.descricao || '', id_premio: rifa.id_premio,
       quantidade_bilhetes: String(rifa.quantidade_bilhetes), valor_bilhete: String(rifa.valor_bilhete),
-      data_encerramento: asLocal(rifa.data_encerramento), reserva_minutos: String(rifa.reserva_minutos)
+      data_encerramento: asLocal(rifa.data_encerramento), reserva_minutos: String(rifa.reserva_minutos),
+      id_extracao: rifa.id_extracao || '', quantidade_premiacoes: String(rifa.quantidade_premiacoes || 1)
     })
     setEditor('edit')
   }
@@ -139,9 +170,21 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const save = (event: React.FormEvent) => {
     event.preventDefault()
     if (editor === 'new') {
+      if (!form.id_extracao) { setNotice({ error: true, text: 'Selecione uma extração futura.' }); return }
+      if (premiacaoIds.length !== Number(form.quantidade_premiacoes) || premiacaoIds.some(id => !id)) {
+        setNotice({ error: true, text: 'Vincule um prêmio a cada posição.' }); return
+      }
+      const required = new Map<string, number>()
+      premiacaoIds.forEach(id => required.set(id, (required.get(id) || 0) + 1))
+      if ([...required.entries()].some(([id, count]) => {
+        const p = prizes.find(prize => prize.id === id)
+        return !p || p.quantidade - (p.quantidade_reservada_rifas || 0) < count
+      })) { setNotice({ error: true, text: 'Quantidade de unidades de prêmio insuficiente.' }); return }
       if (!selectedPrize) { setNotice({ error: true, text: 'Selecione um prêmio disponível.' }); return }
       const body = {
-        titulo: form.titulo, descricao: form.descricao || null, id_premio: form.id_premio,
+        titulo: form.titulo, descricao: form.descricao || null, id_premio: premiacaoIds[0],
+        id_extracao: form.id_extracao, quantidade_premiacoes: Number(form.quantidade_premiacoes),
+        premiacoes: premiacaoIds.map((id, i) => ({ posicao: i + 1, id_premio: id })),
         ...(admin ? { id_vendedor: selectedPrize.id_vendedor } : {}),
         quantidade_bilhetes: Number(form.quantidade_bilhetes), valor_bilhete: Number(form.valor_bilhete),
         data_encerramento: utc(form.data_encerramento), reserva_minutos: Number(form.reserva_minutos)
@@ -279,8 +322,46 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
         }}><div className="form-grid"><label className="form-field">Nova data de encerramento<input required type="datetime-local" value={extendDate} onChange={e => setExtendDate(e.target.value)} /></label><label className="form-field">Motivo<input value={extendReason} onChange={e => setExtendReason(e.target.value)} /></label></div><div className="modal-footer"><button type="button" className="btn secondary" onClick={() => setEditor(null)}>Cancelar</button><button className="btn primary" disabled={busy}>Prorrogar</button></div></form> :
         <form onSubmit={save}><div className="form-grid">
           <label className="form-field">Título<input required minLength={2} maxLength={120} value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} /></label>
-          {editor === 'new' && <label className="form-field">Prêmio disponível<select value={form.id_premio} required onChange={e => setForm({ ...form, id_premio: e.target.value })}><option value="">Selecione</option>{prizes.filter(p => p.status === 'DISPONIVEL').map(p => <option value={p.id} key={p.id}>{p.titulo} · vendedor {p.id_vendedor}</option>)}</select></label>}
-          <label className="form-field">Quantidade de bilhetes<input type="number" required min={1} max={100000} disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.quantidade_bilhetes} onChange={e => setForm({ ...form, quantidade_bilhetes: e.target.value })} /></label>
+          {editor === 'new' && <>
+            <label className="form-field">Extração programada
+              <select value={form.id_extracao} required onChange={e => setForm({ ...form, id_extracao: e.target.value })}>
+                <option value="">Selecione a data e modalidade</option>
+                {extracoes.map(ex => <option key={ex.id} value={ex.id}>{ex.modalidade} · {showDate(ex.data_extracao)}</option>)}
+              </select>
+            </label>
+            <label className="form-field">Quantidade de premiações
+              <select value={form.quantidade_premiacoes} onChange={e => {
+                const next = Number(e.target.value)
+                setForm({ ...form, quantidade_premiacoes: e.target.value })
+                setPremiacaoIds(prev => Array.from({ length: next }, (_, i) => prev[i] || ''))
+              }}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}</select>
+            </label>
+            {premiacaoIds.map((id, i) => <label key={i} className="form-field">{i+1}ª posição · Prêmio
+              <select required value={id} onChange={e => {
+                const next = [...premiacaoIds]; next[i] = e.target.value; setPremiacaoIds(next)
+                if (i === 0) setForm({ ...form, id_premio: e.target.value })
+              }}>
+                <option value="">Selecione</option>
+                {prizes.filter(p => p.status !== 'UTILIZADO' && (p.quantidade - (p.quantidade_reservada_rifas || 0) > 0)).map(p =>
+                  <option key={p.id} value={p.id}>{p.titulo} · saldo {p.quantidade - (p.quantidade_reservada_rifas || 0)} · vendedor {p.id_vendedor}</option>)}
+              </select>
+            </label>)}
+            {admin && <div className="form-field wide">
+              <strong>Cadastrar extração (Admin)</strong>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                <select aria-label="Modalidade da nova extração" value={novaExtracao.modalidade} onChange={e => setNovaExtracao({ ...novaExtracao, modalidade: e.target.value })}>
+                  {['PPT','PTM','PT','PTV','PTN','COR'].map(m => <option key={m}>{m}</option>)}
+                </select>
+                <input aria-label="Data e hora da nova extração" type="datetime-local" value={novaExtracao.data} onChange={e => setNovaExtracao({ ...novaExtracao, data: e.target.value })} />
+                <button className="btn secondary" type="button" disabled={extracaoBusy || !novaExtracao.data} onClick={() => void addExtracao()}>Adicionar extração</button>
+              </div>
+            </div>}
+          </>}
+          <label className="form-field">Quantidade de bilhetes
+            {editor === 'new' ? <select value={form.quantidade_bilhetes} onChange={e => setForm({ ...form, quantidade_bilhetes: e.target.value })}>
+              {[10,20,25,100,1000,10000].map(n => <option key={n} value={n}>{n.toLocaleString('pt-BR')}</option>)}
+            </select> : <input type="number" required min={1} max={100000} disabled={selected?.status !== 'RASCUNHO'} value={form.quantidade_bilhetes} onChange={e => setForm({ ...form, quantidade_bilhetes: e.target.value })} />}
+          </label>
           <label className="form-field">Valor por bilhete (R$)<input type="number" step=".01" min=".01" required disabled={!canChangePrice && editor === 'edit'} value={form.valor_bilhete} onChange={e => setForm({ ...form, valor_bilhete: e.target.value })} /></label>
           <label className="form-field">Data de encerramento<input type="datetime-local" required disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.data_encerramento} onChange={e => setForm({ ...form, data_encerramento: e.target.value })} /></label>
           <label className="form-field">Reserva (minutos)<input type="number" min="1" max="1440" required disabled={editor === 'edit' && selected?.status !== 'RASCUNHO'} value={form.reserva_minutos} onChange={e => setForm({ ...form, reserva_minutos: e.target.value })} /></label>
