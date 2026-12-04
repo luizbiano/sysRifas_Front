@@ -108,12 +108,6 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
     setNewData('')
   }
 
-  const processar = () => run(async () => {
-    const summary = await api<Corte>('/resultado/processar-cortes', token, { method: 'POST' })
-    setNotice({ error: false, text: `Avaliadas: ${summary.avaliadas}; elegíveis: ${summary.elegiveis}; reprogramadas: ${summary.reprogramadas}; aguardando calendário: ${summary.aguardando_calendario}.` })
-    setRevision(v => v + 1)
-  }, '')
-  // Handler separado para preservar a mensagem do resumo da operação.
   const executarCortes = async () => {
     setBusy(true); setNotice(null)
     try {
@@ -123,7 +117,6 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
     } catch (e) { setNotice({ error: true, text: errorText(e) }) }
     finally { setBusy(false) }
   }
-  void processar
 
   async function prorrogar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
