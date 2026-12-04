@@ -52,7 +52,6 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [extracoes, setExtracoes] = useState<Extracao[]>([])
   const [premiacaoIds, setPremiacaoIds] = useState<string[]>([""])
   const [posicoesSelecionadas, setPosicoesSelecionadas] = useState<PosicaoPremio[]>([])
-  const [novaExtracao, setNovaExtracao] = useState({ modalidade: "PT", data: "" })
   const [form, setForm] = useState({
     titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100',
     valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15', id_extracao: '', quantidade_premiacoes: '1'
@@ -63,7 +62,6 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [reserveMessage, setReserveMessage] = useState('')
   const [extendDate, setExtendDate] = useState('')
   const [extendReason, setExtendReason] = useState('')
-  const [extracaoBusy, setExtracaoBusy] = useState(false)
   const selectedPrize = prizes.find(p => p.id === form.id_premio)
   const canChangePrice = !selected?.primeira_venda_em
 
@@ -130,24 +128,6 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     } catch (e) {
       setNotice({ error: true, text: errorText(e) })
     } finally { setBusy(false) }
-  }
-
-  const addExtracao = async () => {
-    if (!novaExtracao.data) return
-    setExtracaoBusy(true); setNotice(null)
-    try {
-      await api<Extracao>('/extracao/', token, {
-        method: 'POST', body: JSON.stringify({
-          modalidade: novaExtracao.modalidade,
-          data_extracao: new Date(novaExtracao.data).toISOString(),
-        })
-      })
-      const rows = await api<Extracao[]>('/extracao/', token)
-      setExtracoes(rows)
-      setNovaExtracao({ ...novaExtracao, data: '' })
-      setNotice({ error: false, text: 'Extração programada cadastrada.' })
-    } catch (e) { setNotice({ error: true, text: errorText(e) }) }
-    finally { setExtracaoBusy(false) }
   }
 
   const openCreate = () => {
@@ -339,6 +319,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
                 <option value="">Selecione a data e modalidade</option>
                 {extracoes.map(ex => <option key={ex.id} value={ex.id}>{ex.modalidade} · {showDate(ex.data_extracao)}</option>)}
               </select>
+              <small className="field-help">As extrações são cadastradas previamente em Administração → Modelo de dados → Extrações.</small>
             </label>
             <label className="form-field">Quantidade de premiações
               <select value={form.quantidade_premiacoes} onChange={e => {
@@ -357,16 +338,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
                   <option key={p.id} value={p.id}>{p.titulo} · saldo {p.quantidade - (p.quantidade_reservada_rifas || 0)} · vendedor {p.id_vendedor}</option>)}
               </select>
             </label>)}
-            {admin && <div className="form-field wide">
-              <strong>Cadastrar extração (Admin)</strong>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                <select aria-label="Modalidade da nova extração" value={novaExtracao.modalidade} onChange={e => setNovaExtracao({ ...novaExtracao, modalidade: e.target.value })}>
-                  {['PPT','PTM','PT','PTV','PTN','COR'].map(m => <option key={m}>{m}</option>)}
-                </select>
-                <input aria-label="Data e hora da nova extração" type="datetime-local" value={novaExtracao.data} onChange={e => setNovaExtracao({ ...novaExtracao, data: e.target.value })} />
-                <button className="btn secondary" type="button" disabled={extracaoBusy || !novaExtracao.data} onClick={() => void addExtracao()}>Adicionar extração</button>
-              </div>
-            </div>}
+
           </>}
           <label className="form-field">Quantidade de bilhetes
             {editor === 'new' ? <select value={form.quantidade_bilhetes} onChange={e => setForm({ ...form, quantidade_bilhetes: e.target.value })}>
