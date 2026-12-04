@@ -47,15 +47,17 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
   const cutoffPassed = extracao ? parse(extracao.data_extracao).getTime() <= Date.now() : false
   const canExtend = !!rifa && rifa.status === 'ATIVA' && isPendingCut &&
     extracao && !cutoffPassed
+  // O proximo sorteio e definido pelo horario programado, nao pela modalidade.
+  // Ex.: PT → PTV → PTN → COR, quando esses horarios estiverem cadastrados.
   const availableNext = extracoes.filter(e => e.status === 'PROGRAMADA' &&
-    e.modalidade === extracao?.modalidade &&
     parse(e.data_extracao).getTime() > Date.now() &&
     (!extracao || parse(e.data_extracao).getTime() > parse(extracao.data_extracao).getTime()))
     .sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime() || a.id.localeCompare(b.id))
-  // A regra de negocio nao permite pular a proxima ocorrencia cronologica.
   const proximaElegivel = availableNext[0]
   const cadastroDuplicado = !!newData && extracoes.some(e => e.modalidade === novaModalidade && parse(e.data_extracao).getTime() === new Date(newData).getTime())
-  const listaMesmaModalidade = extracoes.filter(e => e.modalidade === extracao?.modalidade).sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime())
+  const listaCronologica = extracoes.filter(e =>
+    !extracao || parse(e.data_extracao).getTime() >= parse(extracao.data_extracao).getTime()
+  ).sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime() || a.id.localeCompare(b.id))
 
   useEffect(() => {
     let alive = true
@@ -84,9 +86,13 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
   }, [rifaId, token, revision])
 
   useEffect(() => {
-    if (extracao) setNovaModalidade(extracao.modalidade)
+    if (extracao) {
+      const proximaOrdem = ['PPT', 'PTM', 'PT', 'PTV', 'PTN', 'COR']
+      const atual = proximaOrdem.indexOf(extracao.modalidade)
+      setNovaModalidade(proximaElegivel?.modalidade || proximaOrdem[(atual + 1) % proximaOrdem.length] || extracao.modalidade)
+    }
     setExtracaoVinculoId('')
-  }, [extracao?.id, extracao?.modalidade, rifaId])
+  }, [extracao?.id, rifaId])
 
   useEffect(() => {
     if (!resultado) { setLinhas(blank()); return }
@@ -123,7 +129,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
   const vincularExtracao = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!rifa || !isPendingCalendar || !proximaElegivel || extracaoVinculoId !== proximaElegivel.id) {
-      setNotice({ error: true, text: 'Selecione a próxima extração cronológica para uma Rifa aguardando calendário.' })
+      setNotice({ error: true, text: 'Selecione o próximo sorteio futuro programado, independentemente da modalidade.' })
       return
     }
     const label = `${proximaElegivel.modalidade} · ${fmt(proximaElegivel.data_extracao)}`
@@ -179,7 +185,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
   const instruction = useMemo(() => {
     if (!rifa) return 'Selecione uma Rifa para acompanhar a operação.'
-    if (isPendingCalendar) return 'A Rifa aguarda uma próxima extração. Selecione a ocorrência no formulário Vincular Rifa à extração abaixo. O prazo comercial NÃO será estendido automaticamente.'
+    if (isPendingCalendar) return 'A Rifa deve seguir ao próximo sorteio programado, independentemente da modalidade. Selecione-o em Vincular Rifa à extração. O prazo comercial NÃO será estendido automaticamente.'
     if (isPendingCut && !cutoffPassed) return 'Extração futura vinculada. Se houver bilhetes pendentes e o encerramento comercial venceu, prorrogue o prazo antes de vender. Após o corte, processe os cortes.'
     if (isPendingCut) return 'O horário de corte já passou. Execute Processar cortes para verificar a elegibilidade.'
     if (isAwaiting && !resultado) return 'Rifa elegível. Cadastre as milhares da extração pelo formulário desta tela e, depois, simule a apuração.'
@@ -223,7 +229,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
       <section className="data-card" style={{ padding: 22 }}>
         <h3>1. Cadastrar próxima extração</h3>
-        <p className="muted">Cadastre uma extração apenas se ela ainda não existir no calendário. Para uma Rifa PT, escolha PT (não PTN). A vinculação é realizada no formulário separado abaixo.</p>
+        <p className="muted">Cadastre um horário somente se ainda não existir. A Rifa pode seguir entre PPT, PTM, PT, PTV, PTN e COR pela ordem cronológica dos sorteios cadastrados. O vínculo é realizado abaixo.</p>
         <form onSubmit={e => void criarExtracao(e)} className="form-grid">
           <label className="form-field">Modalidade
             <select value={novaModalidade} onChange={e => setNovaModalidade(e.target.value)}>
@@ -233,7 +239,6 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           <label className="form-field">Próxima data e hora (Brasília)
             <input type="datetime-local" required value={newData} onChange={e => setNewData(e.target.value)}/>
           </label>
-          {extracao && novaModalidade !== extracao.modalidade && <p className="form-field wide rifa-test-result-warning" role="alert">A Rifa selecionada utiliza a modalidade {extracao.modalidade}. Uma extração {novaModalidade} não poderá ser vinculada a ela.</p>}
           {cadastroDuplicado && <p className="form-field wide rifa-test-result-warning" role="status">Esta modalidade e horário já estão cadastrados. Utilize a extração existente; o cadastro duplicado foi bloqueado.</p>}
           <div className="form-field wide"><button className="btn secondary" type="submit" disabled={busy || !newData || cadastroDuplicado}>Cadastrar próxima extração</button></div>
         </form>
@@ -242,7 +247,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           <p><strong>Rifa:</strong> {rifa.codigo} · {rifa.titulo}</p>
           <p><strong>Extração anterior:</strong> {extracao ? `${extracao.modalidade} · ${fmt(extracao.data_extracao)}` : 'Não encontrada'}</p>
           <form onSubmit={e => void vincularExtracao(e)} className="form-grid">
-            <label className="form-field wide">Próxima extração disponível da mesma modalidade
+            <label className="form-field wide">Próximo sorteio programado (qualquer modalidade)
               <select required value={extracaoVinculoId} onChange={e => setExtracaoVinculoId(e.target.value)}
                 disabled={busy || !proximaElegivel}>
                 <option value="">Selecione a próxima extração</option>
@@ -260,21 +265,21 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           </form>
           <p className="rifa-test-result-warning">
             {proximaElegivel
-              ? 'A seleção segue a próxima ocorrência cronológica, sem pular extrações. A vinculação será registrada no histórico e NÃO altera o prazo de encerramento comercial.'
-              : 'Não há extração futura PROGRAMADA da mesma modalidade após a referência anterior. Confira abaixo o calendário existente; cadastre somente se ainda não houver uma ocorrência válida.'}
+              ? 'A seleção segue o próximo sorteio cronológico, independentemente de modalidade. A vinculação será registrada no histórico e NÃO altera o prazo de encerramento comercial.'
+              : 'Não há sorteio futuro PROGRAMADO depois da referência anterior. Confira o calendário existente e cadastre o próximo sorteio se necessário.'}
           </p>
           <div style={{ marginTop: 12 }}>
-            <strong>Extrações já cadastradas da modalidade {extracao?.modalidade}</strong>
-            {listaMesmaModalidade.length === 0 && <p className="muted">Nenhuma extração cadastrada nesta modalidade.</p>}
-            {listaMesmaModalidade.map(item => {
+            <strong>Calendário de sorteios (todas as modalidades)</strong>
+            {listaCronologica.length === 0 && <p className="muted">Nenhum sorteio cadastrado após a referência anterior.</p>}
+            {listaCronologica.map(item => {
               const time = parse(item.data_extracao).getTime()
               const anterior = extracao ? parse(extracao.data_extracao).getTime() : 0
               const motivo = item.id === extracao?.id ? 'Referência atual/anterior'
                 : item.status !== 'PROGRAMADA' ? `Indisponível: ${item.status}`
                 : time <= Date.now() ? 'Indisponível: horário já passou'
-                : time <= anterior ? 'Indisponível: anterior à última extração'
-                : item.id === proximaElegivel?.id ? 'Próxima disponível para vincular'
-                : 'Ocorrência posterior; é necessário seguir a ordem cronológica'
+                : time <= anterior ? 'Indisponível: não posterior à última extração'
+                : item.id === proximaElegivel?.id ? 'Próximo sorteio disponível para vincular'
+                : 'Sorteio posterior; é necessário seguir a ordem cronológica'
               return <p key={item.id} className="muted">
                 {item.modalidade} · {fmt(item.data_extracao)} — {motivo}
               </p>
