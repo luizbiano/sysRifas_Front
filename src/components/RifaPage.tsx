@@ -14,6 +14,10 @@ type Extracao = { id: string; modalidade: string; data_extracao: string; status:
 type PosicaoPremio = { posicao: number; id_premio: string; quantidade_reservada: number }
 type HistoricoExtracao = { id: string; id_extracao_anterior: string; id_extracao_nova: string | null; instante_corte: string; data_operacao: string; motivo: string }
 type Simulacao = { id: string; status: string; posicoes: Array<{ posicao: number; milhar: string; numero_bilhete: number; id_comprador: string }> }
+type ResultadoTeste = {
+  id: string; id_extracao: string | null; modalidade: string; data_referencia: string
+  origem: string; estado: string; linhas: Array<{ posicao: number; milhar: string }>
+}
 type Bilhete = { numero: number; status: 'DISPONIVEL' | 'RESERVADO' | 'VENDIDO' }
 type Indicadores = {
   quantidade_total: number; disponiveis: number; reservados: number
@@ -66,6 +70,9 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [historico, setHistorico] = useState<HistoricoExtracao[]>([])
   const [simulacao, setSimulacao] = useState<Simulacao | null>(null)
   const [milhares, setMilhares] = useState(['', '', '', '', ''])
+  const [resultadosTeste, setResultadosTeste] = useState<ResultadoTeste[]>([])
+  const [amostraSelecionada, setAmostraSelecionada] = useState('')
+  const [amostraAviso, setAmostraAviso] = useState('')
   const [simulando, setSimulando] = useState(false)
   const [form, setForm] = useState({
     titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100',
@@ -78,6 +85,20 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [extendDate, setExtendDate] = useState('')
   const [extendReason, setExtendReason] = useState('')
   const selectedPrize = prizes.find(p => p.id === form.id_premio)
+  const extracaoSelecionada = selected?.id_extracao ? extracoesPorId[selected.id_extracao] : null
+  const diaExtracao = extracaoSelecionada ? (() => {
+    const datetime = extracaoSelecionada.data_extracao
+    const date = new Date(datetime.endsWith('Z') ? datetime : datetime + 'Z')
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
+    const find = (type: string) => parts.find(p => p.type === type)?.value || ''
+    return `${find('year')}-${find('month')}-${find('day')}`
+  })() : null
+  const amostrasCompativeis = resultadosTeste.filter(r =>
+    extracaoSelecionada &&
+    r.modalidade === extracaoSelecionada.modalidade &&
+    (r.id_extracao === extracaoSelecionada.id || (r.id_extracao === null && r.data_referencia === diaExtracao)) &&
+    r.linhas.length >= 5
+  )
   const canChangePrice = !selected?.primeira_venda_em
 
   useEffect(() => {
@@ -149,6 +170,17 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
   }, [editor, busy])
 
+  // Apenas Admin pode consultar resultados de teste. Nunca carregamos
+  // uma amostra automaticamente na Rifa, pois a imagem nao prova o horario.
+  useEffect(() => {
+    if (!admin) { setResultadosTeste([]); return }
+    let active = true
+    api<ResultadoTeste[]>('/resultado-manual/', token)
+      .then(data => { if (active) setResultadosTeste(data) })
+      .catch(e => { if (active) setNotice({ error: true, text: `Falha ao consultar os resultados de teste: ${errorText(e)}` }) })
+    return () => { active = false }
+  }, [admin, token, revision])
+
   useEffect(() => {
     if (!manage || !editor) return
     api<Page<Premio>>('/premio/page?offset=0&limit=100', token)
@@ -184,6 +216,24 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     } catch (e) {
       setNotice({ error: true, text: errorText(e) })
     } finally { setBusy(false) }
+  }
+
+  const preencherComResultadoTeste = (id: string) => {
+    const row = amostrasCompativeis.find(r => r.id === id)
+    setAmostraSelecionada(id)
+    if (!row) {
+      setAmostraAviso('')
+      return
+    }
+    const numeros = [...row.linhas].sort((a, b) => a.posicao - b.posicao).slice(0, 5)
+    if (numeros.length !== 5 || numeros.some(l => !/^[0-9]{4}$/.test(l.milhar))) {
+      setNotice({ error: true, text: 'Amostra incompleta: cinco milhares válidas são obrigatórias.' })
+      return
+    }
+    setMilhares(numeros.map(x => x.milhar))
+    setAmostraAviso(row.id_extracao
+      ? 'Resultado manual de TESTE vinculado a esta extração. Simular não publica vencedores.'
+      : 'ATENÇÃO: amostra da mesma modalidade e data, mas sem horário comprovado. O preenchimento NÃO confirma que pertence a esta extração. Use somente para homologação.')
   }
 
   const simularResultado = async () => {
@@ -348,6 +398,17 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
           {admin && selected.apuracao_status === 'AGUARDANDO_RESULTADO' && !simulacao && <div style={{ marginTop: 12 }}>
             <strong>Simulação administrativa — sem publicação real</strong>
             <p>Preencha as cinco milhares, inclusive zeros à esquerda.</p>
+            {amostrasCompativeis.length > 0 && <div className="rifa-test-result-picker">
+              <label className="form-field">Preencher a partir de resultado de TESTE (homologação)
+                <select value={amostraSelecionada} onChange={e => preencherComResultadoTeste(e.target.value)}>
+                  <option value="">Selecionar amostra ou digitar manualmente</option>
+                  {amostrasCompativeis.map(r => <option key={r.id} value={r.id}>
+                    {r.origem === 'AMOSTRA' ? 'Amostra sem horário confirmado' : 'Cadastro manual vinculado'} · {r.modalidade} · {r.data_referencia}
+                  </option>)}
+                </select>
+              </label>
+              {amostraAviso && <p role="note" className="rifa-test-result-warning">{amostraAviso}</p>}
+            </div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {milhares.map((m, i) => <label key={i} className="form-field" style={{ maxWidth: 110 }}>{i + 1}ª posição
                 <input aria-label={`Milhar da posição ${i + 1}`} inputMode="numeric" maxLength={4} value={m}
@@ -358,6 +419,9 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
               {simulando ? 'Simulando…' : 'Simular apuração'}
             </button>
           </div>}
+          {admin && selected.apuracao_status === 'AGUARDANDO_RESULTADO' && amostrasCompativeis.length === 0 && !simulacao && <p className="muted">
+            Nenhum resultado de TESTE da mesma modalidade e data está disponível para pré-preenchimento. Informe as milhares manualmente para simular.
+          </p>}
           {admin && simulacao && <div style={{ marginTop: 12 }}>
             <strong>SIMULAÇÃO (NÃO OFICIAL)</strong>
             {simulacao.posicoes.map(p => <p key={p.posicao}>{p.posicao}ª posição · milhar {p.milhar} → bilhete {p.numero_bilhete} · comprador {p.id_comprador}</p>)}
