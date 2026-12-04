@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api, type Page } from '../api/client'
-import { CalendarClock, CircleAlert, CircleCheck, RefreshCcw, ShieldCheck, Ticket, Trophy } from 'lucide-react'
+import { CalendarClock, CircleAlert, CircleCheck, RefreshCcw, ShieldCheck, Trophy } from 'lucide-react'
 
 type Rifa = {
   id: string; codigo: string; titulo: string; status: string
