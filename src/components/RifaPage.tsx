@@ -338,7 +338,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
           </div>}
           {selected.apuracao_status === 'AGUARDANDO_RESULTADO' && <div className="alert success" role="status">
             <CircleCheck size={18} /> Todos os bilhetes foram vendidos antes do corte. Aguardando o resultado da extração indicada acima.
-          </div>
+          </div>}
           {historico.length > 0 && <div style={{ marginTop: 10 }}>
             <strong>Histórico de reprogramações</strong>
             {historico.map(h => <p key={h.id}>
