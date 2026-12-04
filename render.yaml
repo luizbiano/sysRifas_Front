@@ -1,0 +1,16 @@
+# SysRifas beta: frontend estatico React/Vite.
+# Render -> New -> Blueprint -> conectar ESTE repositorio na main.
+# VITE_API_BASE_URL = URL PUBLICA do backend, SEM /api/v1.
+services:
+  - type: web
+    name: sysrifas-beta-web
+    runtime: static
+    buildCommand: npm install --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

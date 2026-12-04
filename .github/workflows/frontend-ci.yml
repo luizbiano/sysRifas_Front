@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, feature/rifas-bilhetes]
+    branches: [main, feature/rifas-bilhetes, feature/resultado-sorteio]
   pull_request:
     branches: [main]
 

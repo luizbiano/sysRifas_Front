@@ -8,10 +8,13 @@ import {
 import { api, bulkApi, catalogApi, type AvailableProduct, type Page, type RecordRow, type Session } from './api/client'
 import ProductPicker from './components/ProductPicker'
 import RifaPage from './components/RifaPage'
+import ExtracoesPage from './components/ExtracoesPage'
+import ResultadosManuaisPage from './components/ResultadosManuaisPage'
+import OperacaoApuracaoPage from './components/OperacaoApuracaoPage'
 import { entities, entityList, isProtectedRecord, type EntityDefinition, type EntityKey, type Field } from './config/entities'
 
 const PAGE_SIZE = 50
-type Screen = 'home' | 'rifa' | EntityKey
+type Screen = 'home' | 'rifa' | 'extracao' | 'resultado-manual' | 'operacao-apuracao' | EntityKey
 type Notice = { type: 'success' | 'error'; text: string } | null
 
 const displayDate = (v: unknown) => {
@@ -140,6 +143,9 @@ function Sidebar({ screen, onScreen, me, expanded, setExpanded, mobileOpen, clos
             {entityList.map(entity => <button key={entity.key} onClick={() => click(entity.key)} className={`sub-item ${screen === entity.key ? 'active' : ''}`}>
               <span className="sub-dot" />{entity.title}
             </button>)}
+            <button className={`sub-item ${screen === 'extracao' ? 'active' : ''}`} onClick={() => click('extracao')}><span className="sub-dot" />Extrações</button>
+            <button className={`sub-item ${screen === 'resultado-manual' ? 'active' : ''}`} onClick={() => click('resultado-manual')}><span className="sub-dot" />Resultados de extrações</button>
+            <button className={`sub-item ${screen === 'operacao-apuracao' ? 'active' : ''}`} onClick={() => click('operacao-apuracao')}><span className="sub-dot" />Central de apuração</button>
           </div>}
         </>}
         {seller && <>
@@ -445,7 +451,7 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const isAdmin = me?.id_perfil === '001'
   const isSeller = me?.id_perfil === '002'
-  const allowed = screen === 'home' || screen === 'rifa' || (isAdmin && entityList.some(x => x.key === screen)) || (isSeller && (screen === 'produto' || screen === 'premio'))
+  const allowed = screen === 'home' || screen === 'rifa' || (isAdmin && ((screen === 'extracao' || screen === 'resultado-manual' || screen === 'operacao-apuracao') || entityList.some(x => x.key === screen))) || (isSeller && (screen === 'produto' || screen === 'premio'))
   const selected = allowed ? screen : 'home'
   const logout = () => { setToken(null); setMe(null); setScreen('home') }
   useEffect(() => {
@@ -460,8 +466,8 @@ export default function App() {
     <div className="brand-strip" />
     <Sidebar screen={selected} onScreen={setScreen} me={me} expanded={expanded} setExpanded={setExpanded} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} onLogout={logout} />
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : selected === 'rifa' ? 'Rifas e bilhetes' : entities[selected].title}</strong></div></div><div className="topbar-right"><ThemeToggle theme={theme} onChange={setTheme} /><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
-      {selected === 'home' ? <HomePage me={me} onScreen={setScreen} /> : selected === 'rifa' ? <RifaPage token={token} me={me} /> : <RecordTable key={selected} token={token} entity={entities[selected]} isAdmin={isAdmin} />}
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" aria-label="Abrir menu" onClick={() => setMobileOpen(true)}><Menu size={21} /></button><div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{selected === 'home' ? 'Visão geral' : selected === 'rifa' ? 'Rifas e bilhetes' : selected === 'extracao' ? 'Extrações' : selected === 'resultado-manual' ? 'Resultados de extrações' : selected === 'operacao-apuracao' ? 'Central de apuração' : entities[selected].title}</strong></div></div><div className="topbar-right"><ThemeToggle theme={theme} onChange={setTheme} /><span className="topbar-status"><span className="env-dot" />Sistema conectado</span><div className="topbar-avatar">{me.email[0].toUpperCase()}</div></div></header>
+      {selected === 'home' ? <HomePage me={me} onScreen={setScreen} /> : selected === 'rifa' ? <RifaPage token={token} me={me} /> : selected === 'extracao' ? <ExtracoesPage token={token} /> : selected === 'resultado-manual' ? <ResultadosManuaisPage token={token} /> : selected === 'operacao-apuracao' ? <OperacaoApuracaoPage token={token} /> : <RecordTable key={selected} token={token} entity={entities[selected]} isAdmin={isAdmin} />}
     </main>
   </div>
 }

@@ -1,3 +1,11 @@
+/**
+ * API em origem separada (Render Web Service). Em desenvolvimento,
+ * mantem as rotas relativas /api para o proxy do Vite.
+ * Configure VITE_API_BASE_URL com a URL HTTPS PUBLICA do backend.
+ */
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '')
+export const apiUrl = (path: string) => `${configuredApiBase}/api/v1${path}`
+
 export type Session = {
   id: string
   email: string
@@ -41,7 +49,7 @@ export async function api<T>(
   if (token) headers.set('Authorization', `Bearer ${token}`)
   let response: Response
   try {
-    response = await fetch(`/api/v1${path}`, { ...options, headers })
+    response = await fetch(apiUrl(path), { ...options, headers })
   } catch {
     throw new ApiError(0, 'Não foi possível conectar ao backend. Verifique se a API está ativa.')
   }
@@ -119,7 +127,7 @@ async function bulkResponseError(response: Response): Promise<never> {
 
 export const bulkApi = {
   async downloadTemplate(entity: string, token: string): Promise<void> {
-    const response = await fetch(`/api/v1/carga/${encodeURIComponent(entity)}/template`, {
+    const response = await fetch(apiUrl(`/carga/${encodeURIComponent(entity)}/template`), {
       headers: { Authorization: `Bearer ${token}` }
     })
     if (!response.ok) return bulkResponseError(response)
@@ -136,7 +144,7 @@ export const bulkApi = {
   async upload(entity: string, token: string, file: File): Promise<BulkImportResult> {
     const form = new FormData()
     form.append('file', file)
-    const response = await fetch(`/api/v1/carga/${encodeURIComponent(entity)}/import`, {
+    const response = await fetch(apiUrl(`/carga/${encodeURIComponent(entity)}/import`), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       body: form
