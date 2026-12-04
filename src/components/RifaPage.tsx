@@ -303,7 +303,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
             <p className="muted">{rifa.descricao || 'Sem descrição'}</p>
             <div className="rifa-meta"><span><Ticket size={15} /> {rifa.quantidade_bilhetes} números</span><strong>{money(rifa.valor_bilhete)} / bilhete</strong></div>
             <p className="muted"><Clock size={14} /> Encerramento: {showDate(rifa.data_encerramento)}</p>
-            <p className="rifa-extraction-summary"><Clock size={14} /> <strong>Extração:</strong> {descricaoExtracao(rifa.id_extracao)}</p>
+            <p className="rifa-extraction-summary"><Clock size={14} /> <strong>{rifa.apuracao_status === 'AGUARDANDO_CALENDARIO' ? 'Última extração: ' : 'Extração: '}</strong> {descricaoExtracao(rifa.id_extracao)}</p>
             {rifa.id_extracao && <p className="rifa-apuracao-summary">{statusApuracao(rifa.apuracao_status)}</p>}
             <div className="rifa-card-actions">
               <button className="btn primary" onClick={() => { setSelected(rifa); setChosen([]); setTicketOffset(0); setReserveMessage('') }}>Ver bilhetes</button>
@@ -323,7 +323,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
         <div className="rifa-detail-head"><div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
         {selected.id_extracao && <div className="rifa-ticket-help">
           <h3>Extração e premiações</h3>
-          <p><strong>Extração: {descricaoExtracao(selected.id_extracao)}</strong></p>
+          <p><strong>{selected.apuracao_status === 'AGUARDANDO_CALENDARIO' ? 'Última extração (sem próxima definida): ' : 'Extração vinculada: '}{descricaoExtracao(selected.id_extracao)}</strong></p>
           <p className="muted">Identificador: {selected.id_extracao} · {selected.quantidade_premiacoes} posição(ões) premiada(s)</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {posicoesSelecionadas.map(p => <span key={p.posicao} className="status-chip pending">
