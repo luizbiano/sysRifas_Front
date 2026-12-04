@@ -33,6 +33,14 @@ const asLocal = (value: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 const utc = (value: string) => value ? new Date(value).toISOString() : null
+const showExtractionDate = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleString('pt-BR', {
+  timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short'
+})
+const statusApuracao = (value: string | null) => ({
+  AGUARDANDO_CORTE: 'Aguardando corte da extração',
+  AGUARDANDO_RESULTADO: 'Aguardando resultado da extração',
+  AGUARDANDO_CALENDARIO: 'Aguardando nova extração da mesma modalidade',
+}[value || ''] || 'Não aplicável (Rifa legada ou rascunho)')
 
 export default function RifaPage({ token, me }: { token: string; me: Session }) {
   const admin = me.id_perfil === '001'
@@ -52,6 +60,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [editor, setEditor] = useState<'new' | 'edit' | 'extend' | null>(null)
   const [prizes, setPrizes] = useState<Premio[]>([])
   const [extracoes, setExtracoes] = useState<Extracao[]>([])
+  const [extracoesPorId, setExtracoesPorId] = useState<Record<string, Extracao>>({})
   const [premiacaoIds, setPremiacaoIds] = useState<string[]>([""])
   const [posicoesSelecionadas, setPosicoesSelecionadas] = useState<PosicaoPremio[]>([])
   const [historico, setHistorico] = useState<HistoricoExtracao[]>([])
@@ -114,6 +123,32 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     return () => { alive = false }
   }, [revision, token, selected?.id])
 
+  // Busca em lote os horarios das extracoes, inclusive as ja encerradas.
+  // O backend verifica quais referencias pertencem a Rifas visiveis ao perfil.
+  useEffect(() => {
+    const ids = [...new Set([
+      ...(list?.data || []).map(r => r.id_extracao),
+      selected?.id_extracao,
+    ].filter((id): id is string => Boolean(id)))]
+    if (ids.length === 0) { setExtracoesPorId({}); return }
+    let alive = true
+    api<Extracao[]>(`/extracao/referencias?ids=${encodeURIComponent(ids.slice(0, 100).join(','))}`, token)
+      .then(data => { if (alive) setExtracoesPorId(Object.fromEntries(data.map(item => [item.id, item]))) })
+      .catch(e => { if (alive) setNotice({ error: true, text: `Falha ao consultar datas das extrações: ${errorText(e)}` }) })
+    return () => { alive = false }
+  }, [token, list?.data, selected?.id_extracao])
+
+  // Atualiza indicadores e status enquanto a aba estiver visivel,
+  // inclusive depois que o worker processar um corte.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !editor && !busy) setRevision(v => v + 1)
+    }, 30000)
+    const onFocus = () => { if (!editor && !busy) setRevision(v => v + 1) }
+    window.addEventListener('focus', onFocus)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
+  }, [editor, busy])
+
   useEffect(() => {
     if (!manage || !editor) return
     api<Page<Premio>>('/premio/page?offset=0&limit=100', token)
@@ -134,6 +169,11 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   }, [token, manage, buyerSearch])
 
   const reload = () => setRevision(v => v + 1)
+  const descricaoExtracao = (id: string | null) => {
+    if (!id) return 'Não vinculada (cadastro legado)'
+    const e = extracoesPorId[id]
+    return e ? `${e.modalidade} · ${showExtractionDate(e.data_extracao)} (Brasília)` : `Extração ${id.slice(0, 8)}… · consultando data e modalidade`
+  }
   const action = async <T,>(request: () => Promise<T>, text: string, after?: (result: T) => void) => {
     setBusy(true); setNotice(null)
     try {
@@ -240,7 +280,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     )
   }
 
-  const canSell = selected?.status === 'ATIVA' && !stats?.prazo_vencido
+  const canSell = selected?.status === 'ATIVA' && selected.apuracao_status !== 'AGUARDANDO_CALENDARIO' && selected.apuracao_status !== 'AGUARDANDO_RESULTADO' && !stats?.prazo_vencido
   const totalChosen = useMemo(() => chosen.length * Number(selected?.valor_bilhete || 0), [chosen.length, selected?.valor_bilhete])
   const toggle = (n: number) => setChosen(current => current.includes(n) ? current.filter(x => x !== n) : [...current, n])
   const selectedLabel = manage ? 'Gerenciar rifas' : 'Rifas disponíveis'
@@ -263,6 +303,8 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
             <p className="muted">{rifa.descricao || 'Sem descrição'}</p>
             <div className="rifa-meta"><span><Ticket size={15} /> {rifa.quantidade_bilhetes} números</span><strong>{money(rifa.valor_bilhete)} / bilhete</strong></div>
             <p className="muted"><Clock size={14} /> Encerramento: {showDate(rifa.data_encerramento)}</p>
+            <p className="rifa-extraction-summary"><Clock size={14} /> <strong>Extração:</strong> {descricaoExtracao(rifa.id_extracao)}</p>
+            {rifa.id_extracao && <p className="rifa-apuracao-summary">{statusApuracao(rifa.apuracao_status)}</p>}
             <div className="rifa-card-actions">
               <button className="btn primary" onClick={() => { setSelected(rifa); setChosen([]); setTicketOffset(0); setReserveMessage('') }}>Ver bilhetes</button>
               {manage && <button className="btn secondary" onClick={() => openEdit(rifa)}>Editar</button>}
@@ -281,14 +323,22 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
         <div className="rifa-detail-head"><div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
         {selected.id_extracao && <div className="rifa-ticket-help">
           <h3>Extração e premiações</h3>
-          <p>Extração vinculada: {selected.id_extracao} · {selected.quantidade_premiacoes} posição(ões) premiada(s)</p>
+          <p><strong>Extração: {descricaoExtracao(selected.id_extracao)}</strong></p>
+          <p className="muted">Identificador: {selected.id_extracao} · {selected.quantidade_premiacoes} posição(ões) premiada(s)</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {posicoesSelecionadas.map(p => <span key={p.posicao} className="status-chip pending">
               {p.posicao}ª posição · {prizes.find(prize => prize.id === p.id_premio)?.titulo || p.id_premio.slice(0, 8)}
               {p.quantidade_reservada ? ' · reservado' : ' · aguardando publicação'}
             </span>)}
           </div>
-          <p style={{ marginTop: 10 }}>Estado da apuração: <strong>{selected.apuracao_status || 'LEGADO / NÃO APLICÁVEL'}</strong></p>
+          <p style={{ marginTop: 10 }}>Estado da apuração: <strong>{statusApuracao(selected.apuracao_status)}</strong></p>
+          {selected.apuracao_status === 'AGUARDANDO_CALENDARIO' && <div className="alert error" role="status">
+            <Clock size={18} />
+            Não existe próxima extração futura cadastrada para esta modalidade. A extração acima é a referência anterior; a Rifa não foi reprogramada. Cadastre uma próxima ocorrência da mesma modalidade e execute novamente o processamento de cortes.
+          </div>}
+          {selected.apuracao_status === 'AGUARDANDO_RESULTADO' && <div className="alert success" role="status">
+            <CircleCheck size={18} /> Todos os bilhetes foram vendidos antes do corte. Aguardando o resultado da extração indicada acima.
+          </div>
           {historico.length > 0 && <div style={{ marginTop: 10 }}>
             <strong>Histórico de reprogramações</strong>
             {historico.map(h => <p key={h.id}>
@@ -320,7 +370,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
               () => api<Rifa>(`/rifa/${selected.id}/publicar`, token, { method: 'POST' }),
               'Rifa publicada: bilhetes gerados.', result => { setSelected(result); setChosen([]) })
           }}>Publicar rifa</button>}
-          {selected.status === 'ATIVA' && <button className="btn secondary" onClick={() => { setExtendDate(''); setExtendReason(''); setEditor('extend') }}>Prorrogar prazo</button>}
+          {selected.status === 'ATIVA' && selected.apuracao_status !== 'AGUARDANDO_CALENDARIO' && selected.apuracao_status !== 'AGUARDANDO_RESULTADO' && <button className="btn secondary" onClick={() => { setExtendDate(''); setExtendReason(''); setEditor('extend') }}>Prorrogar prazo</button>}
           {(selected.status === 'RASCUNHO' || selected.status === 'ATIVA') && <button className="btn secondary" disabled={busy || (Boolean(selected.primeira_venda_em) && !admin)} onClick={() => {
             if (window.confirm('Excluir logicamente esta rifa?')) void action(
               () => api<void>(`/rifa/${selected.id}`, token, { method: 'DELETE' }),
@@ -335,7 +385,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
             <div><strong>{stats.vendidos}</strong><small>Vendidos</small></div>
             <div><strong>{money(stats.arrecadacao_confirmada)}</strong><small>Vendas registradas</small></div>
           </div>}
-          {stats?.prazo_vencido && <div className="alert error"><Clock size={18} /> Prazo vencido: novas reservas e vendas bloqueadas. O Vendedor ou Admin pode prorrogar.</div>}
+          {stats?.prazo_vencido && <div className="alert error"><Clock size={18} /> Prazo comercial vencido: novas reservas e vendas bloqueadas. {selected.apuracao_status === 'AGUARDANDO_CALENDARIO' || selected.apuracao_status === 'AGUARDANDO_RESULTADO' ? 'A Rifa aguarda o processamento da extração; não prorrogue o prazo comercial.' : 'Consulte as regras de prorrogação.'}</div>}
           <div className="rifa-ticket-help"><h3>Selecione seus números</h3><p>Os números verdes estão disponíveis. Os amarelos estão reservados e os cinzas vendidos.</p></div>
           <div className="rifa-ticket-grid">
             {tickets?.data.map(ticket => <button key={ticket.numero} disabled={!canSell || (ticket.status !== 'DISPONIVEL' && !(manage && ticket.status === 'RESERVADO')) || busy} aria-pressed={chosen.includes(ticket.numero)}
