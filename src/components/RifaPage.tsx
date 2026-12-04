@@ -301,7 +301,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {milhares.map((m, i) => <label key={i} className="form-field" style={{ maxWidth: 110 }}>{i + 1}ª posição
                 <input aria-label={`Milhar da posição ${i + 1}`} inputMode="numeric" maxLength={4} value={m}
-                  onChange={e => setMilhares(values => values.map((v, j) => j === i ? e.target.value.replace(/\\D/g, '').slice(0, 4) : v))} />
+                  onChange={e => setMilhares(values => values.map((v, j) => j === i ? e.target.value.replace(/\D/g, '').slice(0, 4) : v))} />
               </label>)}
             </div>
             <button className="btn secondary" type="button" style={{ marginTop: 12 }} disabled={simulando} onClick={() => void simularResultado()}>
