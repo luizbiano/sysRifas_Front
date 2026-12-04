@@ -31,6 +31,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
   const [linhas, setLinhas] = useState<Linha[]>(blank)
   const [newData, setNewData] = useState('')
   const [novaModalidade, setNovaModalidade] = useState('PT')
+  const [extracaoVinculoId, setExtracaoVinculoId] = useState('')
   const [novoPrazo, setNovoPrazo] = useState('')
   const [motivo, setMotivo] = useState('Nova extração após corte com bilhetes pendentes')
   const [revision, setRevision] = useState(0)
@@ -47,7 +48,12 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
   const canExtend = !!rifa && rifa.status === 'ATIVA' && isPendingCut &&
     extracao && !cutoffPassed
   const availableNext = extracoes.filter(e => e.status === 'PROGRAMADA' &&
-    e.modalidade === extracao?.modalidade && parse(e.data_extracao).getTime() > Date.now())
+    e.modalidade === extracao?.modalidade &&
+    parse(e.data_extracao).getTime() > Date.now() &&
+    (!extracao || parse(e.data_extracao).getTime() > parse(extracao.data_extracao).getTime()))
+    .sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime() || a.id.localeCompare(b.id))
+  // A regra de negocio nao permite pular a proxima ocorrencia cronologica.
+  const proximaElegivel = availableNext[0]
 
   useEffect(() => {
     let alive = true
@@ -77,7 +83,8 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
   useEffect(() => {
     if (extracao) setNovaModalidade(extracao.modalidade)
-  }, [extracao?.id, extracao?.modalidade])
+    setExtracaoVinculoId('')
+  }, [extracao?.id, extracao?.modalidade, rifaId])
 
   useEffect(() => {
     if (!resultado) { setLinhas(blank()); return }
@@ -104,8 +111,22 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
     }
     await run(() => api('/extracao/', token, { method: 'POST',
       body: JSON.stringify({ modalidade: novaModalidade, data_extracao: new Date(newData).toISOString(), timezone: 'America/Sao_Paulo' }),
-    }), 'Extração cadastrada. Clique em Processar cortes para vincular a próxima ocorrência à Rifa.')
+    }), 'Extração cadastrada. Selecione a Rifa pendente e escolha a nova extração na seção Vincular Rifa à extração.')
     setNewData('')
+  }
+
+  const vincularExtracao = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!rifa || !isPendingCalendar || !proximaElegivel || extracaoVinculoId !== proximaElegivel.id) {
+      setNotice({ error: true, text: 'Selecione a próxima extração cronológica para uma Rifa aguardando calendário.' })
+      return
+    }
+    const label = `${proximaElegivel.modalidade} · ${fmt(proximaElegivel.data_extracao)}`
+    if (!window.confirm(`Vincular a Rifa ${rifa.codigo} à extração ${label}? O prazo de vendas NÃO será prorrogado automaticamente.`)) return
+    await run(() => api(`/resultado/rifa/${encodeURIComponent(rifa.id)}/vincular-extracao`, token, {
+      method: 'POST', body: JSON.stringify({ id_extracao: extracaoVinculoId }),
+    }), `Rifa vinculada à extração ${label}. Agora prorrogue explicitamente o prazo comercial para permitir novas vendas.`)
+    setExtracaoVinculoId('')
   }
 
   const executarCortes = async () => {
@@ -153,7 +174,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
   const instruction = useMemo(() => {
     if (!rifa) return 'Selecione uma Rifa para acompanhar a operação.'
-    if (isPendingCalendar) return 'Não há próxima extração vinculada: cadastre uma ocorrência futura da mesma modalidade e processe os cortes. O prazo comercial NÃO será estendido automaticamente.'
+    if (isPendingCalendar) return 'A Rifa aguarda uma próxima extração. Selecione a ocorrência no formulário Vincular Rifa à extração abaixo. O prazo comercial NÃO será estendido automaticamente.'
     if (isPendingCut && !cutoffPassed) return 'Extração futura vinculada. Se houver bilhetes pendentes e o encerramento comercial venceu, prorrogue o prazo antes de vender. Após o corte, processe os cortes.'
     if (isPendingCut) return 'O horário de corte já passou. Execute Processar cortes para verificar a elegibilidade.'
     if (isAwaiting && !resultado) return 'Rifa elegível. Cadastre as milhares da extração pelo formulário desta tela e, depois, simule a apuração.'
@@ -209,9 +230,33 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           </label>
           <div className="form-field wide"><button className="btn secondary" type="submit" disabled={busy || !newData}>Cadastrar próxima extração</button></div>
         </form>
-        {isPendingCalendar && <p className="rifa-test-result-warning">
-          {availableNext.length ? `Existem ${availableNext.length} extração(ões) futuras da mesma modalidade. Clique em Processar cortes acima.` : 'Ainda não existe próxima extração futura da mesma modalidade.'}
-        </p>}
+        {rifa && isPendingCalendar && <div className="rifa-test-result-picker" style={{ maxWidth: 720, marginTop: 18 }}>
+          <h3>Vincular Rifa à próxima extração</h3>
+          <p><strong>Rifa:</strong> {rifa.codigo} · {rifa.titulo}</p>
+          <p><strong>Extração anterior:</strong> {extracao ? `${extracao.modalidade} · ${fmt(extracao.data_extracao)}` : 'Não encontrada'}</p>
+          <form onSubmit={e => void vincularExtracao(e)} className="form-grid">
+            <label className="form-field wide">Próxima extração disponível da mesma modalidade
+              <select required value={extracaoVinculoId} onChange={e => setExtracaoVinculoId(e.target.value)}
+                disabled={busy || !proximaElegivel}>
+                <option value="">Selecione a próxima extração</option>
+                {proximaElegivel && <option value={proximaElegivel.id}>
+                  {proximaElegivel.modalidade} · {fmt(proximaElegivel.data_extracao)} · {proximaElegivel.id.slice(0, 8)}
+                </option>}
+              </select>
+            </label>
+            <div className="form-field wide">
+              <button className="btn primary" type="submit"
+                disabled={busy || !proximaElegivel || extracaoVinculoId !== proximaElegivel.id}>
+                Vincular Rifa à extração
+              </button>
+            </div>
+          </form>
+          <p className="rifa-test-result-warning">
+            {proximaElegivel
+              ? 'A seleção segue a próxima ocorrência cronológica, sem pular extrações. A vinculação será registrada no histórico e NÃO altera o prazo de encerramento comercial.'
+              : 'Não há próxima extração futura da mesma modalidade. Cadastre-a acima, depois selecione e vincule explicitamente.'}
+          </p>
+        </div>}
       </section>
 
       {rifa && <section className="data-card" style={{ padding: 22 }}>
@@ -226,7 +271,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           </label>
           <div className="form-field wide"><button className="btn secondary" type="submit" disabled={busy || !novoPrazo}>Prorrogar vendas</button></div>
         </form>}
-        {!canExtend && <p className="muted">{isPendingCalendar ? 'Cadastre a próxima extração e processe os cortes antes de alterar o encerramento comercial.' : 'Prorrogação não disponível neste estado.'}</p>}
+        {!canExtend && <p className="muted">{isPendingCalendar ? 'Cadastre e vincule a próxima extração acima antes de alterar o encerramento comercial.' : 'Prorrogação não disponível neste estado.'}</p>}
       </section>}
 
       {rifa && <section className="data-card" style={{ padding: 22 }}>
