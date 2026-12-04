@@ -54,6 +54,8 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
     .sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime() || a.id.localeCompare(b.id))
   // A regra de negocio nao permite pular a proxima ocorrencia cronologica.
   const proximaElegivel = availableNext[0]
+  const cadastroDuplicado = !!newData && extracoes.some(e => e.modalidade === novaModalidade && parse(e.data_extracao).getTime() === new Date(newData).getTime())
+  const listaMesmaModalidade = extracoes.filter(e => e.modalidade === extracao?.modalidade).sort((a, b) => parse(a.data_extracao).getTime() - parse(b.data_extracao).getTime())
 
   useEffect(() => {
     let alive = true
@@ -106,6 +108,9 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
   async function criarExtracao(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (cadastroDuplicado) {
+      setNotice({ error: true, text: 'Esta extração já está cadastrada. Não cadastre novamente: selecione-a no campo Vincular Rifa à próxima extração, se estiver disponível.' }); return
+    }
     if (!newData || new Date(newData).getTime() <= Date.now()) {
       setNotice({ error: true, text: 'Informe uma data e horário futuros para a nova extração.' }); return
     }
@@ -218,7 +223,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
 
       <section className="data-card" style={{ padding: 22 }}>
         <h3>1. Cadastrar próxima extração</h3>
-        <p className="muted">Use este formulário quando uma Rifa estiver aguardando calendário. O cadastro é independente da Rifa.</p>
+        <p className="muted">Cadastre uma extração apenas se ela ainda não existir no calendário. Para uma Rifa PT, escolha PT (não PTN). A vinculação é realizada no formulário separado abaixo.</p>
         <form onSubmit={e => void criarExtracao(e)} className="form-grid">
           <label className="form-field">Modalidade
             <select value={novaModalidade} onChange={e => setNovaModalidade(e.target.value)}>
@@ -228,7 +233,9 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           <label className="form-field">Próxima data e hora (Brasília)
             <input type="datetime-local" required value={newData} onChange={e => setNewData(e.target.value)}/>
           </label>
-          <div className="form-field wide"><button className="btn secondary" type="submit" disabled={busy || !newData}>Cadastrar próxima extração</button></div>
+          {extracao && novaModalidade !== extracao.modalidade && <p className="form-field wide rifa-test-result-warning" role="alert">A Rifa selecionada utiliza a modalidade {extracao.modalidade}. Uma extração {novaModalidade} não poderá ser vinculada a ela.</p>}
+          {cadastroDuplicado && <p className="form-field wide rifa-test-result-warning" role="status">Esta modalidade e horário já estão cadastrados. Utilize a extração existente; o cadastro duplicado foi bloqueado.</p>}
+          <div className="form-field wide"><button className="btn secondary" type="submit" disabled={busy || !newData || cadastroDuplicado}>Cadastrar próxima extração</button></div>
         </form>
         {rifa && isPendingCalendar && <div className="rifa-test-result-picker" style={{ maxWidth: 720, marginTop: 18 }}>
           <h3>Vincular Rifa à próxima extração</h3>
@@ -254,8 +261,25 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
           <p className="rifa-test-result-warning">
             {proximaElegivel
               ? 'A seleção segue a próxima ocorrência cronológica, sem pular extrações. A vinculação será registrada no histórico e NÃO altera o prazo de encerramento comercial.'
-              : 'Não há próxima extração futura da mesma modalidade. Cadastre-a acima, depois selecione e vincule explicitamente.'}
+              : 'Não há extração futura PROGRAMADA da mesma modalidade após a referência anterior. Confira abaixo o calendário existente; cadastre somente se ainda não houver uma ocorrência válida.'}
           </p>
+          <div style={{ marginTop: 12 }}>
+            <strong>Extrações já cadastradas da modalidade {extracao?.modalidade}</strong>
+            {listaMesmaModalidade.length === 0 && <p className="muted">Nenhuma extração cadastrada nesta modalidade.</p>}
+            {listaMesmaModalidade.map(item => {
+              const time = parse(item.data_extracao).getTime()
+              const anterior = extracao ? parse(extracao.data_extracao).getTime() : 0
+              const motivo = item.id === extracao?.id ? 'Referência atual/anterior'
+                : item.status !== 'PROGRAMADA' ? `Indisponível: ${item.status}`
+                : time <= Date.now() ? 'Indisponível: horário já passou'
+                : time <= anterior ? 'Indisponível: anterior à última extração'
+                : item.id === proximaElegivel?.id ? 'Próxima disponível para vincular'
+                : 'Ocorrência posterior; é necessário seguir a ordem cronológica'
+              return <p key={item.id} className="muted">
+                {item.modalidade} · {fmt(item.data_extracao)} — {motivo}
+              </p>
+            })}
+          </div>
         </div>}
       </section>
 
