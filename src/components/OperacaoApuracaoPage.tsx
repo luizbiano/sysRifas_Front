@@ -230,6 +230,7 @@ export default function OperacaoApuracaoPage({ token }: { token: string }) {
       <section className="data-card" style={{ padding: 22 }}>
         <h3>1. Cadastrar próxima extração</h3>
         <p className="muted">Cadastre um horário somente se ainda não existir. A Rifa pode seguir entre PPT, PTM, PT, PTV, PTN e COR pela ordem cronológica dos sorteios cadastrados. O vínculo é realizado abaixo.</p>
+        <p className="muted"><strong>Referência de divulgação (aproximada):</strong> PPT 9h20–9h30 · PTM 11h20–11h30 · PT 14h20–14h30 · PTV 16h20–16h30 · PTN 18h20–18h30 (sábado pode ser mais tarde ou não ocorrer) · Coruja 21h30. A data/hora cadastrada para a extração, não esses horários indicativos, define o corte.</p>
         <form onSubmit={e => void criarExtracao(e)} className="form-grid">
           <label className="form-field">Modalidade
             <select value={novaModalidade} onChange={e => setNovaModalidade(e.target.value)}>
