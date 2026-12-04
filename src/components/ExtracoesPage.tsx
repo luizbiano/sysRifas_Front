@@ -40,6 +40,16 @@ export default function ExtracoesPage({ token }: { token: string }) {
     return rows.filter(row => !query || [row.modalidade, displayDate(row.data_extracao), row.status]
       .some(value => value.toLocaleLowerCase('pt-BR').includes(query)))
   }, [rows, search])
+  async function processarCortes() {
+    setBusy(true); setNotice(null)
+    try {
+      const result = await api<{ avaliadas: number; elegiveis: number; reprogramadas: number; aguardando_calendario: number }>('/resultado/processar-cortes', token, { method: 'POST' })
+      setNotice({ error: false, text: `Cortes avaliados: ${result.avaliadas}; elegíveis: ${result.elegiveis}; reprogramadas: ${result.reprogramadas}; aguardando calendário: ${result.aguardando_calendario}.` })
+      setReload(n => n + 1)
+    } catch (e) { setNotice({ error: true, text: errorText(e) }) }
+    finally { setBusy(false) }
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!data) return
@@ -79,6 +89,7 @@ export default function ExtracoesPage({ token }: { token: string }) {
           <button className="btn secondary" type="button" disabled={loading || busy} onClick={() => setReload(n => n + 1)}>
             <RefreshCcw size={16} /> Atualizar
           </button>
+          <button className="btn secondary" type="button" disabled={busy} onClick={() => void processarCortes()}>Processar cortes</button>
           <button className="btn primary" type="button" onClick={() => { setNotice(null); setModalOpen(true) }}>
             <Plus size={16} /> Nova extração
           </button>
