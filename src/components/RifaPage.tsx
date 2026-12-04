@@ -7,11 +7,13 @@ type Rifa = {
   titulo: string; descricao: string | null; quantidade_bilhetes: number
   valor_bilhete: number | string; status: string; data_encerramento: string | null
   data_inicio: string | null; primeira_venda_em: string | null; reserva_minutos: number
-  id_extracao: string | null; quantidade_premiacoes: number
+  id_extracao: string | null; quantidade_premiacoes: number; apuracao_status: string | null
 }
 type Premio = { id: string; id_vendedor: string; titulo: string; status: string; quantidade: number; quantidade_reservada_rifas: number }
 type Extracao = { id: string; modalidade: string; data_extracao: string; status: string; timezone: string }
 type PosicaoPremio = { posicao: number; id_premio: string; quantidade_reservada: number }
+type HistoricoExtracao = { id: string; id_extracao_anterior: string; id_extracao_nova: string | null; instante_corte: string; data_operacao: string; motivo: string }
+type Simulacao = { id: string; status: string; posicoes: Array<{ posicao: number; milhar: string; numero_bilhete: number; id_comprador: string }> }
 type Bilhete = { numero: number; status: 'DISPONIVEL' | 'RESERVADO' | 'VENDIDO' }
 type Indicadores = {
   quantidade_total: number; disponiveis: number; reservados: number
@@ -52,6 +54,10 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [extracoes, setExtracoes] = useState<Extracao[]>([])
   const [premiacaoIds, setPremiacaoIds] = useState<string[]>([""])
   const [posicoesSelecionadas, setPosicoesSelecionadas] = useState<PosicaoPremio[]>([])
+  const [historico, setHistorico] = useState<HistoricoExtracao[]>([])
+  const [simulacao, setSimulacao] = useState<Simulacao | null>(null)
+  const [milhares, setMilhares] = useState(['', '', '', '', ''])
+  const [simulando, setSimulando] = useState(false)
   const [form, setForm] = useState({
     titulo: '', descricao: '', id_premio: '', quantidade_bilhetes: '100',
     valor_bilhete: '10', data_encerramento: '', reserva_minutos: '15', id_extracao: '', quantidade_premiacoes: '1'
@@ -76,7 +82,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   }, [token, offset, revision])
 
   useEffect(() => {
-    if (!selected) { setTickets(null); setStats(null); setPosicoesSelecionadas([]); return }
+    if (!selected) { setTickets(null); setStats(null); setPosicoesSelecionadas([]); setHistorico([]); setSimulacao(null); return }
     let alive = true
     const base = `/rifa/${encodeURIComponent(selected.id)}`
     Promise.all([
@@ -86,8 +92,18 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     ]).then(([ticketPage, summary, awards]) => {
       if (alive) { setTickets(ticketPage); setStats(summary); setPosicoesSelecionadas(awards) }
     }).catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+    if (selected.id_extracao) {
+      api<HistoricoExtracao[]>(`/resultado/rifa/${encodeURIComponent(selected.id)}/historico`, token)
+        .then(rows => { if (alive) setHistorico(rows) })
+        .catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+      if (admin) {
+        api<Simulacao | null>(`/resultado/rifa/${encodeURIComponent(selected.id)}/simulacao`, token)
+          .then(value => { if (alive) setSimulacao(value) })
+          .catch(e => { if (alive) setNotice({ error: true, text: errorText(e) }) })
+      }
+    }
     return () => { alive = false }
-  }, [token, selected, ticketOffset, revision])
+  }, [token, selected, ticketOffset, revision, admin])
 
   useEffect(() => {
     if (!selected?.id || revision === 0) return
@@ -128,6 +144,21 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     } catch (e) {
       setNotice({ error: true, text: errorText(e) })
     } finally { setBusy(false) }
+  }
+
+  const simularResultado = async () => {
+    if (!selected || milhares.some(m => !/^[0-9]{4}$/.test(m))) {
+      setNotice({ error: true, text: 'Informe cinco milhares de quatro algarismos.' }); return
+    }
+    setSimulando(true); setNotice(null)
+    try {
+      const data = await api<Simulacao>(`/resultado/rifa/${encodeURIComponent(selected.id)}/simular`, token, {
+        method: 'POST', body: JSON.stringify({ milhares }),
+      })
+      setSimulacao(data)
+      setNotice({ error: false, text: 'Simulação gravada para homologação. Nenhum vencedor foi publicado.' })
+    } catch (e) { setNotice({ error: true, text: errorText(e) }) }
+    finally { setSimulando(false) }
   }
 
   const openCreate = () => {
@@ -257,6 +288,30 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
               {p.quantidade_reservada ? ' · reservado' : ' · aguardando publicação'}
             </span>)}
           </div>
+          <p style={{ marginTop: 10 }}>Estado da apuração: <strong>{selected.apuracao_status || 'LEGADO / NÃO APLICÁVEL'}</strong></p>
+          {historico.length > 0 && <div style={{ marginTop: 10 }}>
+            <strong>Histórico de reprogramações</strong>
+            {historico.map(h => <p key={h.id}>
+              {showDate(h.data_operacao)} · {h.motivo} · {h.id_extracao_anterior.slice(0, 8)} → {h.id_extracao_nova ? h.id_extracao_nova.slice(0, 8) : 'aguardando calendário'}
+            </p>)}
+          </div>}
+          {admin && selected.apuracao_status === 'AGUARDANDO_RESULTADO' && !simulacao && <div style={{ marginTop: 12 }}>
+            <strong>Simulação administrativa — sem publicação real</strong>
+            <p>Preencha as cinco milhares, inclusive zeros à esquerda.</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {milhares.map((m, i) => <label key={i} className="form-field" style={{ maxWidth: 110 }}>{i + 1}ª posição
+                <input aria-label={`Milhar da posição ${i + 1}`} inputMode="numeric" maxLength={4} value={m}
+                  onChange={e => setMilhares(values => values.map((v, j) => j === i ? e.target.value.replace(/\\D/g, '').slice(0, 4) : v))} />
+              </label>)}
+            </div>
+            <button className="btn secondary" type="button" style={{ marginTop: 12 }} disabled={simulando} onClick={() => void simularResultado()}>
+              {simulando ? 'Simulando…' : 'Simular apuração'}
+            </button>
+          </div>}
+          {admin && simulacao && <div style={{ marginTop: 12 }}>
+            <strong>SIMULAÇÃO (NÃO OFICIAL)</strong>
+            {simulacao.posicoes.map(p => <p key={p.posicao}>{p.posicao}ª posição · milhar {p.milhar} → bilhete {p.numero_bilhete} · comprador {p.id_comprador}</p>)}
+          </div>}
         </div>}
         {manage && <div className="rifa-toolbar">
           <button className="btn secondary" onClick={() => openEdit(selected)} disabled={busy}>Editar</button>
