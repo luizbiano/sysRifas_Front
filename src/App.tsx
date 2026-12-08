@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { api, bulkApi, catalogApi, type AvailableProduct, type Page, type RecordRow, type Session } from './api/client'
 import ProductPicker from './components/ProductPicker'
+import BuyerRegistration from './components/BuyerRegistration'
 import VendedorPicker from './components/VendedorPicker'
 import RifaPage from './components/RifaPage'
 import ExtracoesPage from './components/ExtracoesPage'
@@ -41,6 +42,7 @@ function ThemeToggle({ theme, onChange }: { theme: ThemeMode; onChange: (theme: 
 
 function Login({ onLogin, theme, setTheme }: { onLogin: (token: string, me: Session) => void; theme: ThemeMode; setTheme: (theme: ThemeMode) => void }) {
   const [email, setEmail] = useState('')
+  const [registering, setRegistering] = useState(false)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -59,6 +61,7 @@ function Login({ onLogin, theme, setTheme }: { onLogin: (token: string, me: Sess
       setError(detailMessage(e))
     } finally { setBusy(false) }
   }
+  if (registering) return <BuyerRegistration onBack={() => setRegistering(false)} />
   return <div className="login-page">
     <div className="brand-strip" />
     <div className="login-art">
@@ -83,7 +86,11 @@ function Login({ onLogin, theme, setTheme }: { onLogin: (token: string, me: Sess
           {error && <p role="alert" className="alert error"><CircleAlert size={17} />{error}</p>}
           <button className="btn primary full" type="submit" disabled={busy}>{busy ? 'Autenticando…' : 'Entrar na plataforma'} <ArrowRight size={17} /></button>
         </form>
-        <p className="login-foot">Ambiente administrativo · acesso controlado</p>
+        <div className="buyer-register-cta">
+          <span>Ainda não tem uma conta?</span>
+          <button type="button" className="btn secondary full" onClick={() => setRegistering(true)}>Cadastre-se como comprador <ArrowRight size={16}/></button>
+        </div>
+        <p className="login-foot">Acesso seguro para administradores, vendedores e compradores</p>
       </div>
     </div>
   </div>
