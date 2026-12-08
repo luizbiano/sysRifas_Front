@@ -63,6 +63,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
   const [revision, setRevision] = useState(0)
   const [editor, setEditor] = useState<'new' | 'edit' | 'extend' | null>(null)
   const [prizes, setPrizes] = useState<Premio[]>([])
+  const [imagensPremios, setImagensPremios] = useState<Record<string, string | null>>({})
   const [extracoes, setExtracoes] = useState<Extracao[]>([])
   const [extracoesPorId, setExtracoesPorId] = useState<Record<string, Extracao>>({})
   const [premiacaoIds, setPremiacaoIds] = useState<string[]>([""])
@@ -143,6 +144,22 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
       .catch(() => { if (alive) { setSelected(null); setChosen([]) } })
     return () => { alive = false }
   }, [revision, token, selected?.id])
+
+  // As imagens sao consultadas pelo endpoint da Rifa, que valida acesso do perfil.
+  useEffect(() => {
+    const ids = [...new Set([...(list?.data || []).map(r => r.id), selected?.id].filter((id): id is string => Boolean(id)))]
+    if (!ids.length) return
+    let active = true
+    Promise.all(ids.map(async id => {
+      try {
+        const response = await api<{ imagem_url: string | null }>(`/rifa/${encodeURIComponent(id)}/imagem-premio`, token)
+        return [id, response.imagem_url] as const
+      } catch {
+        return [id, null] as const
+      }
+    })).then(entries => { if (active) setImagensPremios(current => ({ ...current, ...Object.fromEntries(entries) })) })
+    return () => { active = false }
+  }, [token, list?.data, selected?.id])
 
   // Busca em lote os horarios das extracoes, inclusive as ja encerradas.
   // O backend verifica quais referencias pertencem a Rifas visiveis ao perfil.
@@ -349,9 +366,10 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
         <div className="rifa-list">
           {list?.data.map(rifa => <article className="rifa-card" key={rifa.id}>
             <div className="rifa-card-head"><span className="rifa-code">{rifa.codigo}</span><span className={`status-chip ${rifa.status === 'ATIVA' ? 'available' : 'pending'}`}>{rifa.status}</span></div>
+            {imagensPremios[rifa.id] && <img className="rifa-prize-image" src={imagensPremios[rifa.id]!} alt={`Prêmio principal de ${rifa.titulo}`} loading="lazy" referrerPolicy="no-referrer" />}
             <h3>{rifa.titulo}</h3>
             <p className="muted">{rifa.descricao || 'Sem descrição'}</p>
-            <div className="rifa-meta"><span><Ticket size={15} /> {rifa.quantidade_bilhetes} números</span><strong>{money(rifa.valor_bilhete)} / bilhete</strong></div>
+            <div className="rifa-meta"><span><Ticket size={15} /> {rifa.quantidade_bilhetes} números</span><div className="rifa-price"><small>VALOR DO BILHETE</small><strong>{money(rifa.valor_bilhete)}</strong></div></div>
             <p className="muted"><Clock size={14} /> Encerramento: {showDate(rifa.data_encerramento)}</p>
             <p className="rifa-extraction-summary"><Clock size={14} /> <strong>{rifa.apuracao_status === 'AGUARDANDO_CALENDARIO' ? 'Última extração: ' : 'Extração: '}</strong> {descricaoExtracao(rifa.id_extracao)}</p>
             {rifa.id_extracao && <p className="rifa-apuracao-summary">{statusApuracao(rifa.apuracao_status)}</p>}
@@ -370,7 +388,7 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
       </section>}
       {selected && <section className="data-card rifa-detail">
         <div className="card-tricolor" />
-        <div className="rifa-detail-head"><div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
+        <div className="rifa-detail-head"><div className="rifa-detail-heading">{imagensPremios[selected.id] && <img className="rifa-detail-prize-image" src={imagensPremios[selected.id]!} alt={`Prêmio principal de ${selected.titulo}`} referrerPolicy="no-referrer" />}<div><span className="eyebrow">RIFA {selected.codigo}</span><h2>{selected.titulo}</h2><p className="muted">Encerramento: {showDate(selected.data_encerramento)} · {money(selected.valor_bilhete)} cada</p></div></div><span className={`status-chip ${selected.status === 'ATIVA' ? 'available' : 'pending'}`}>{selected.status}</span></div>
         {selected.id_extracao && <div className="rifa-ticket-help">
           <h3>Extração e premiações</h3>
           <p><strong>{selected.apuracao_status === 'AGUARDANDO_CALENDARIO' ? 'Última extração (sem próxima definida): ' : 'Extração vinculada: '}{descricaoExtracao(selected.id_extracao)}</strong></p>
