@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, type Page, type Session } from '../api/client'
+import BulkActions from './BulkActions'
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Gift, Plus, RefreshCcw, Ticket, Trash2 } from 'lucide-react'
 
 type Rifa = {
@@ -356,7 +357,8 @@ export default function RifaPage({ token, me }: { token: string; me: Session }) 
     <div className="page-hero compact"><div><span className="eyebrow light">CAMPANHAS / BILHETES</span><h1>{selectedLabel}</h1><p>Criação, prorrogação, reservas e vendas com controle de disponibilidade.</p></div><span className="hero-outline-icon"><Ticket size={32} /></span></div>
     <div className="work-content rifas-work">
       <div className="content-bar"><div><span className="eyebrow">CAMPANHAS</span><h2>{selected ? selected.codigo : 'Rifas cadastradas'} <span className="counter">{list?.total ?? 0}</span></h2></div><div className="content-actions">
-        {selected && <button className="btn secondary" onClick={() => { setSelected(null); setChosen([]); setReserveMessage('') }}>Voltar à lista</button>}
+        {admin && <BulkActions entity="rifa" token={token} onImported={() => setRevision(v => v + 1)} />}
+         {selected && <button className="btn secondary" onClick={() => { setSelected(null); setChosen([]); setReserveMessage('') }}>Voltar à lista</button>}
         <button className="btn secondary" disabled={busy || loading} onClick={reload}><RefreshCcw size={16} /> Atualizar</button>
         {manage && <button className="btn primary" onClick={openCreate}><Plus size={16} /> Nova rifa</button>}
       </div></div>
