@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CalendarDays, CircleAlert, CircleCheck, Clock, Plus, RefreshCcw, Search, X } from 'lucide-react'
 import { api } from '../api/client'
+import BulkActions from './BulkActions'
 
 type Extracao = {
   id: string
@@ -86,6 +87,7 @@ export default function ExtracoesPage({ token }: { token: string }) {
       <div className="content-bar">
         <div><span className="eyebrow">CALENDÁRIO DE EXTRAÇÕES</span><h2>Extrações programadas <span className="counter">{rows.length}</span></h2></div>
         <div className="content-actions">
+          <BulkActions entity="extracao" token={token} onImported={() => setReload(n => n + 1)} />
           <button className="btn secondary" type="button" disabled={loading || busy} onClick={() => setReload(n => n + 1)}>
             <RefreshCcw size={16} /> Atualizar
           </button>
