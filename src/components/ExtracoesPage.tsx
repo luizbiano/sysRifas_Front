@@ -4,13 +4,13 @@ import { api } from '../api/client'
 
 type Extracao = {
   id: string
-  modalidade: 'PPT' | 'PTM' | 'PT' | 'PTV' | 'PTN' | 'COR'
+  modalidade: 'PPT' | 'PTM' | 'PT' | 'PTV' | 'PTN' | 'COR' | 'FED'
   data_extracao: string
   timezone: string
   status: string
 }
 type Notice = { error: boolean; text: string } | null
-const modalidades = ['PPT', 'PTM', 'PT', 'PTV', 'PTN', 'COR'] as const
+const modalidades = ['PPT', 'PTM', 'PT', 'PTV', 'PTN', 'COR', 'FED'] as const
 const displayDate = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleString('pt-BR', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo',
 })
@@ -78,7 +78,7 @@ export default function ExtracoesPage({ token }: { token: string }) {
       <div>
         <span className="eyebrow light">ADMINISTRAÇÃO / MODELO DE DADOS</span>
         <h1>Extrações</h1>
-        <p>Cadastre e acompanhe as extrações programadas que poderão ser vinculadas às Rifas.</p>
+        <p>Cadastre e acompanhe as extrações programadas que poderão ser vinculadas às Rifas. Federal (FED): quartas a partir das 20h e domingos a partir das 11h, horário de Brasília.</p>
       </div>
       <span className="hero-outline-icon"><CalendarDays size={32} /></span>
     </div>
@@ -147,7 +147,7 @@ export default function ExtracoesPage({ token }: { token: string }) {
             <label className="form-field">Data e horário da extração (Brasília)
               <input required type="datetime-local" value={data} onChange={e => setData(e.target.value)} />
             </label>
-            <p className="form-field wide" style={{ fontWeight: 400 }}>Uma combinação idêntica de modalidade e horário não poderá ser cadastrada novamente. Informe a hora prevista no fuso de Brasília.</p>
+            <p className="form-field wide" style={{ fontWeight: 400 }}>FED (Loteria Federal): quartas-feiras a partir das 20h e domingos a partir das 11h. A programação é manual e deve seguir o calendário oficial. Uma combinação idêntica de modalidade e horário não poderá ser cadastrada novamente.</p>
           </div>
           <div className="modal-footer">
             <button type="button" className="btn secondary" disabled={busy} onClick={() => setModalOpen(false)}>Cancelar</button>
