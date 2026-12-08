@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ClipboardList, RefreshCcw, Plus, CircleCheck, CircleAlert, X, FileInput } from 'lucide-react'
 import { api } from '../api/client'
+import BulkActions from './BulkActions'
 
 type Extracao = { id: string; modalidade: string; data_extracao: string; status: string }
 type Linha = { posicao: number; milhar: string; grupo: number | null; texto_origem?: string | null }
@@ -94,6 +95,7 @@ export default function ResultadosManuaisPage({ token }: { token: string }) {
       <div className="content-bar">
         <div><span className="eyebrow">REGISTROS DE TESTE</span><h2>Resultados cadastrados <span className="counter">{resultados.length}</span></h2></div>
         <div className="content-actions">
+          <BulkActions entity="resultado" token={token} onImported={() => setRevision(v => v + 1)} />
           <button className="btn secondary" disabled={busy || loading} onClick={() => setRevision(v => v + 1)}><RefreshCcw size={16} /> Atualizar</button>
           <button className="btn secondary" disabled={busy} onClick={() => void importarExemplo()}><FileInput size={16} /> Importar amostra 04/12</button>
           <button className="btn primary" disabled={busy} onClick={() => { setNotice(null); setModal(true) }}><Plus size={16} /> Cadastrar resultado</button>

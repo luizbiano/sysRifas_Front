@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { api, bulkApi, catalogApi, type AvailableProduct, type Page, type RecordRow, type Session } from './api/client'
 import ProductPicker from './components/ProductPicker'
+import VendedorPicker from './components/VendedorPicker'
 import RifaPage from './components/RifaPage'
 import ExtracoesPage from './components/ExtracoesPage'
 import ResultadosManuaisPage from './components/ResultadosManuaisPage'
@@ -221,6 +222,10 @@ function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setValidationError(null)
+    if (isAdmin && initial.mode === 'new' && (entity.key === 'produto' || entity.key === 'premio') && !values.id_vendedor) {
+      setValidationError('Selecione um vendedor cadastrado antes de salvar.')
+      return
+    }
     if (entity.key === 'premio' && initial.mode === 'new') {
       if (!selectedProduct) {
         setValidationError('Selecione um produto pela lupa antes de salvar o prêmio.')
@@ -256,7 +261,9 @@ function RecordForm({ entity, initial, isAdmin, onCancel, onSave, loading, error
         {(error || validationError) && <div role="alert" aria-live="assertive" className="alert error form-error"><CircleAlert size={19} /><div><strong>Não foi possível salvar o registro.</strong><p>{validationError || error}</p></div></div>}
         <div className="form-grid">
           {initial.mode === 'edit' && <div className="form-field wide"><label>Identificador</label><input value={initial.row?.id || ''} disabled /></div>}
-          {fields.map(field => field.name === 'id_produto' && entity.key === 'premio' && initial.mode === 'new' ?
+          {fields.map(field => field.name === 'id_vendedor' && isAdmin && initial.mode === 'new' && (entity.key === 'produto' || entity.key === 'premio') ?
+            <VendedorPicker key={field.name} token={token} value={values.id_vendedor || ''} onChange={v => change(field.name, v)} /> :
+            field.name === 'id_produto' && entity.key === 'premio' && initial.mode === 'new' ?
             <ProductPicker key={field.name} token={token} admin={isAdmin} ownerId={values.id_vendedor || ''} selected={selectedProduct} onSelect={selectProduct} required={true} /> :
             <FormField key={field.name} field={field} value={values[field.name] || ''} onChange={v => change(field.name, v)} />)}
         </div>
