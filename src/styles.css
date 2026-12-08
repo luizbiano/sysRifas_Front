@@ -278,7 +278,8 @@ a { color: var(--blue); }
 .rifa-test-result-warning { margin-top: 8px; font-size: 12px; line-height: 1.5; color: #eacb70; }
 
 /* Destaque visual do premio principal e do preco de cada bilhete. */
-.rifa-prize-image { width: 100%; height: 184px; object-fit: contain; border-radius: 12px; margin-top: 14px; background: var(--bg); }
+/* A imagem preenche a area do card sem distorcer as proporcoes. O excesso e recortado. */
+.rifa-prize-image { display: block; width: 100%; height: clamp(190px, 24vw, 260px); object-fit: cover; object-position: center 35%; border-radius: 12px; margin-top: 14px; background: var(--bg); }
 .rifa-price { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding: 8px 12px; border-radius: 10px; background: var(--bg); }
 .rifa-price small { font-size: 10px; font-weight: 800; letter-spacing: .07em; color: var(--muted); }
 .rifa-price strong { font-size: clamp(21px, 2vw, 27px); font-weight: 900; letter-spacing: -.04em; color: var(--text); white-space: nowrap; }
